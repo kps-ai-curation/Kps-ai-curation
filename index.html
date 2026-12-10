@@ -474,7 +474,7 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
   var BUCKET_NAME = {watch:"관심공고", review:"검토 대상", archive:"보관", excluded:"규칙 필터 제외"};
 
   var ST = [], SRC = [], SET = {}, FB = {}, META = {};
-  var VIEW = "dash", CUR = null;
+  var VIEW = "dash", CUR = null, REP_MODE = "weekly";
   var FILTER = {country:"", plant:"", scope:"", source:"", status:"", q:""};
   var PICK = {verdict:"", reason:""};
 
@@ -793,6 +793,18 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
       download(name, xlsxBytes(rows), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       toast("엑셀(.xlsx) 파일을 내려받았어요");
     }catch(e){ toast("엑셀 파일을 만들지 못했어요"); }
+  }
+  function downloadDoc(name, bodyHtml){
+    var doc = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8">' +
+      '<style>body{font-family:"Malgun Gothic","맑은 고딕",sans-serif;font-size:10pt;line-height:1.5;color:#111}' +
+      'h1{font-size:14pt;text-align:center;border-bottom:2px solid #0B3D3A;padding-bottom:6px;margin-bottom:8px}' +
+      'h2{font-size:11pt;color:#0B3D3A;margin:14px 0 6px}p{margin:4px 0}' +
+      'table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:8.5pt}' +
+      'th,td{border:1px solid #888;padding:4px 6px;vertical-align:top}th{background:#EDF4F2;font-weight:700;text-align:center}' +
+      '.n{text-align:right}.c{text-align:center}.meta{text-align:right;font-size:9pt;color:#444;margin-bottom:10px}</style></head><body>' +
+      bodyHtml + "</body></html>";
+    download(name, "\uFEFF" + doc, "application/msword;charset=utf-8");
+    toast("보고서(.doc) 파일을 내려받았어요");
   }
   function stamp(){
     var d = new Date();
@@ -1210,6 +1222,121 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     out.push("  · 마감 임박 건은 D-10 이내 PQ·보증 준비가 불가한 경우 참여 보류로 분류.");
     return out.join("\n");
   }
+  function bizCat(t){
+    var pt = String(t.plant_type || ""), sc = String(t.scope_label || ""), ty = String(t.type || ""), tt = String(t.title || "");
+    if(/가스터빈|복합|석탄|화력|열병합|보일러/.test(pt)) return "화력";
+    if(/자재|부품|기자재|용역|TA|자문|O&M|정비/.test(sc + " " + ty + " " + tt)) return "자재·용역";
+    if(/태양광|풍력|수력|BESS|ESS|송전|변전|건설|EPC|공사/.test(pt + " " + sc + " " + tt)) return "공사";
+    return "기타";
+  }
+  function shortSrc(s){
+    return String(s || "").replace(/\s*\(.*?\)\s*/g, "").trim();
+  }
+  function monthlyData(){
+    var cats = ["화력", "공사", "자재·용역", "기타"];
+    var srcNames = SRC.map(function(s){ return shortSrc(s.name || s.id); });
+    var active = sorted(ST.filter(function(t){ return bucketOf(t) !== "excluded"; }));
+    var mat = {};
+    cats.forEach(function(cat){
+      mat[cat] = {total:0};
+      srcNames.forEach(function(sn){ mat[cat][sn] = 0; });
+    });
+    var colTot = {total:0};
+    srcNames.forEach(function(sn){ colTot[sn] = 0; });
+    active.forEach(function(t){
+      var cat = bizCat(t);
+      var sn = shortSrc(t.source);
+      if(srcNames.indexOf(sn) < 0){ srcNames.push(sn); cats.forEach(function(c){ mat[c][sn] = 0; }); colTot[sn] = 0; }
+      mat[cat][sn]++; mat[cat].total++;
+      colTot[sn]++; colTot.total++;
+    });
+    var watching = active.filter(function(t){ return bucketOf(t) === "watch"; });
+    var due = active.filter(function(t){
+      var d = dday(t); return t.round === "open" && d !== null && d >= 0 && d <= 10;
+    }).sort(function(a, b){ return dday(a) - dday(b); });
+    return {cats:cats, srcNames:srcNames, mat:mat, colTot:colTot, active:active, watching:watching, due:due};
+  }
+  function monthlyText(){
+    var m = monthlyData();
+    var ym = (META.dataset_stamp || "").slice(0, 7).replace("-", ". ") || "2026. 12";
+    var out = [];
+    out.push("[해외 입찰 사업정보 월간 업데이트 보고]");
+    out.push("보고일: " + (META.dataset_stamp || stamp()) + " · 작성: " + (SET.senderName || "해외발전사업처 사업개발부"));
+    out.push("");
+    out.push("1. 정보원별·사업분류별 집계 (총 " + m.colTot.total + "건, 제외국가·필터 제외)");
+    out.push("  구분 | " + m.srcNames.join(" | ") + " | 합계");
+    m.cats.forEach(function(cat){
+      out.push("  " + cat + " | " + m.srcNames.map(function(sn){ return m.mat[cat][sn] || "-"; }).join(" | ") + " | " + m.mat[cat].total);
+    });
+    out.push("  합계 | " + m.srcNames.map(function(sn){ return m.colTot[sn] || "-"; }).join(" | ") + " | " + m.colTot.total);
+    out.push("");
+    out.push("2. 후속 기회 검토 (관심공고 " + m.watching.length + "건)");
+    m.watching.slice(0, 5).forEach(function(t, i){
+      out.push("  " + (i + 1) + ") [" + t.country + "] " + t.title + " (" + fmt2(scoreOf(t)) + ")");
+      out.push("     · 발주처: " + t.buyer + " · 마감: " + (t.deadline ? shortDate(t.deadline) : "미정") + " · 역무: " + t.scope_label);
+    });
+    if(!m.watching.length) out.push("  · 해당 없음");
+    out.push("");
+    out.push("3. 특이사항");
+    out.push("  · 마감 임박(D-10 이내): " + (m.due.length ? m.due.map(function(t){ return t.country + " " + t.title.slice(0, 22) + "…(" + shortDate(t.deadline) + ")"; }).join(", ") : "해당 없음"));
+    out.push("  · " + ym + ". 기준 중동·동남아·아프리카 화력 및 발전정비(O&M/OH/TA) 중심으로 선별 검토 중");
+    out.push("");
+    out.push("4. 붙임 1. 해외 입찰 사업정보 수집 목록 (" + m.active.length + "건)");
+    m.active.forEach(function(t, i){
+      out.push("  " + (i + 1) + ". [" + bizCat(t) + "/" + t.country + "] " + t.title + " | " + shortSrc(t.source) + " | " + (t.deadline ? shortDate(t.deadline) : "미정") + " | " + statusLabel(t));
+    });
+    return out.join("\n");
+  }
+  function weeklyDocHTML(){
+    var c = counts();
+    var watching = sorted(ST.filter(function(t){ return bucketOf(t) === "watch"; }));
+    var h = "<h1>해외 발전사업정보 AI 큐레이션 주간 동향 보고</h1>" +
+      '<p class="meta">기준일: ' + esc(META.dataset_stamp || stamp()) + " · 작성: " + esc(SET.senderName || "해외발전사업처 사업개발부") + "</p>" +
+      "<h2>1. 수집 · 판정 요약</h2>" +
+      "<p>수집원 " + SRC.length + "곳 총 " + c.total + "건 중 관심공고 " + c.watch + "건, 검토 대상 " + c.review + "건, 보관 " + c.archive + "건, 규칙 필터 제외 " + c.excluded + "건</p>" +
+      "<h2>2. 관심공고 현황 (확률 높은 순)</h2>" +
+      "<table><thead><tr><th>No</th><th>국가</th><th>공고명</th><th>설비·역무</th><th>수집원</th><th>마감</th><th>확률</th></tr></thead><tbody>" +
+      watching.map(function(t, i){
+        return '<tr><td class="c">' + (i + 1) + "</td><td>" + esc(t.country) + "</td><td>" + esc(t.title) + "</td><td>" +
+          esc(t.plant_type + " · " + t.scope_label) + "</td><td>" + esc(shortSrc(t.source)) + '</td><td class="c">' +
+          esc(t.deadline ? shortDate(t.deadline) : "미정") + '</td><td class="n">' + fmt2(scoreOf(t)) + "</td></tr>";
+      }).join("") + "</tbody></table>" +
+      "<h2>3. 건별 수행 가능성 검토 초안</h2>" +
+      watching.map(function(t, i){
+        return "<p><b>[" + (i + 1) + "] " + esc(t.title) + "</b><br>" + esc(t.draft).replace(/\n/g, "<br>") + "</p>";
+      }).join("");
+    return h;
+  }
+  function monthlyDocHTML(){
+    var m = monthlyData();
+    var h = "<h1>해외 입찰 사업정보 월간 업데이트 보고</h1>" +
+      '<p class="meta">기준일: ' + esc(META.dataset_stamp || stamp()) + " · 작성: " + esc(SET.senderName || "해외발전사업처 사업개발부") + "</p>" +
+      "<h2>1. 정보원별 · 사업분류별 집계표</h2>" +
+      "<table><thead><tr><th>구분</th>" + m.srcNames.map(function(sn){ return "<th>" + esc(sn) + "</th>"; }).join("") + "<th>합계</th></tr></thead><tbody>" +
+      m.cats.map(function(cat){
+        return "<tr><td><b>" + esc(cat) + "</b></td>" + m.srcNames.map(function(sn){
+          var v = m.mat[cat][sn]; return '<td class="n">' + (v ? v : "-") + "</td>";
+        }).join("") + '<td class="n"><b>' + m.mat[cat].total + "</b></td></tr>";
+      }).join("") +
+      '<tr><td><b>합계</b></td>' + m.srcNames.map(function(sn){
+        var v = m.colTot[sn]; return '<td class="n"><b>' + (v ? v : "-") + "</b></td>";
+      }).join("") + '<td class="n"><b>' + m.colTot.total + "</b></td></tr></tbody></table>" +
+      "<h2>2. 후속 기회 검토 (관심공고)</h2>" +
+      m.watching.slice(0, 5).map(function(t, i){
+        return "<p><b>" + (i + 1) + ") [" + esc(t.country) + "] " + esc(t.title) + "</b> (확률 " + fmt2(scoreOf(t)) + ")<br>" +
+          "발주처: " + esc(t.buyer) + " · 마감: " + esc(t.deadline ? shortDate(t.deadline) : "미정") + " · 역무: " + esc(t.scope_label) + "</p>";
+      }).join("") +
+      "<h2>3. 특이사항</h2>" +
+      "<p>· 마감 임박(D-10 이내): " + esc(m.due.length ? m.due.map(function(t){ return t.country + " " + t.title.slice(0, 22) + "…(" + shortDate(t.deadline) + ")"; }).join(", ") : "해당 없음") + "</p>" +
+      "<h2>붙임 1. 해외 입찰 사업정보 수집 목록 (" + m.active.length + "건)</h2>" +
+      "<table><thead><tr><th>No</th><th>구분</th><th>국가</th><th>공고명</th><th>발주처</th><th>수집원</th><th>마감일</th><th>판정</th></tr></thead><tbody>" +
+      m.active.map(function(t, i){
+        return '<tr><td class="c">' + (i + 1) + '</td><td class="c">' + esc(bizCat(t)) + "</td><td>" + esc(t.country) + "</td><td>" +
+          esc(t.title) + "</td><td>" + esc(t.buyer) + "</td><td>" + esc(shortSrc(t.source)) + '</td><td class="c">' +
+          esc(t.deadline ? shortDate(t.deadline) : "미정") + '</td><td class="c">' + esc(statusLabel(t)) + "</td></tr>";
+      }).join("") + "</tbody></table>";
+    return h;
+  }
   function reportHTML(){
     var c = counts();
     var byCountry = {}, byPlant = {}, byScope = {};
@@ -1223,7 +1350,7 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
       byScope[t.scope] = (byScope[t.scope] || 0) + 1;
     });
     var h = "";
-    h += '<div class="page-h"><h1>보고서 · 내보내기</h1><p>주간·월간 동향 보고 초안과 목록 내려받기 (사내 보고 양식에 붙여 쓰세요)</p></div>';
+    h += '<div class="page-h"><h1>보고서 · 내보내기</h1><p>주간·월간 보고서 작성(복사 · .doc 내려받기) 및 엑셀 목록 내보내기</p></div>';
 
     var rl = rcpList();
     h += '<section class="card pad" style="margin-bottom:12px"><div class="sec-h"><h2>일일 메일 발송</h2><span class="hint">매일 ' + esc(SET.sendTime || "08:00") + ' · 수신자 ' + rl.length + '명</span></div>' +
@@ -1232,10 +1359,39 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
       }).join("") : '<span class="tiny">등록된 수신자가 없습니다.</span>') + "</div>" +
       '<p class="src-note">수신자 추가·삭제는 <b>설정 · 수집원</b> 탭의 ‘수신자 이메일’에서 하실 수 있어요.</p></section>';
 
-    h += '<section class="card pad" style="margin-bottom:12px"><div class="sec-h"><h2>주간 동향 초안</h2>' +
-      '<button class="btn sm" id="copyRep" type="button">복사</button></div>' +
-      '<pre class="rep-pre" id="repPre">' + esc(reportText()) + "</pre>" +
-      '<button class="btn sm ghost" id="copyRepAll" type="button">관심공고 검토 초안까지 함께 복사</button></section>';
+    h += '<section class="card pad" style="margin-bottom:12px"><div class="sec-h"><h2>주간 · 월간 보고서 작성</h2>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+      '<button class="btn sm' + (REP_MODE === "weekly" ? "" : " ghost") + '" data-rm="weekly" type="button">주간 보고서</button>' +
+      '<button class="btn sm' + (REP_MODE === "monthly" ? "" : " ghost") + '" data-rm="monthly" type="button">월간 보고서 (사내 양식)</button>' +
+      "</div></div>";
+    if(REP_MODE === "weekly"){
+      h += '<pre class="rep-pre" id="repPre">' + esc(reportText()) + "</pre>" +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<button class="btn sm" id="copyRep" type="button">주간 초안 복사</button>' +
+        '<button class="btn sm ghost" id="copyRepAll" type="button">검토 초안까지 함께 복사</button>' +
+        '<button class="btn sm ghost" id="dlWeekDoc" type="button">주간보고서 (.doc) ⇩</button>' +
+        "</div>";
+    }else{
+      var m = monthlyData();
+      h += '<p class="src-note" style="margin-top:0;margin-bottom:8px">사내 <b>「해외 입찰 사업정보 월간 업데이트 보고」</b> 양식 기준 (제외국가·필터 반영 <b>' + m.colTot.total + "건</b>)</p>" +
+        '<div style="overflow-x:auto;margin-bottom:10px"><table class="stat"><thead><tr><th>구분</th>' +
+        m.srcNames.map(function(sn){ return '<th class="n">' + esc(sn) + "</th>"; }).join("") +
+        '<th class="n">합계</th></tr></thead><tbody>' +
+        m.cats.map(function(cat){
+          return "<tr><td><b>" + esc(cat) + "</b></td>" + m.srcNames.map(function(sn){
+            var v = m.mat[cat][sn]; return '<td class="n">' + (v ? v : "-") + "</td>";
+          }).join("") + '<td class="n"><b>' + m.mat[cat].total + "</b></td></tr>";
+        }).join("") +
+        '<tr><td><b>합계</b></td>' + m.srcNames.map(function(sn){
+          var v = m.colTot[sn]; return '<td class="n"><b>' + (v ? v : "-") + "</b></td>";
+        }).join("") + '<td class="n"><b>' + m.colTot.total + "</b></td></tr></tbody></table></div>" +
+        '<pre class="rep-pre" id="repPre">' + esc(monthlyText()) + "</pre>" +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<button class="btn sm" id="copyMon" type="button">월간 보고서 복사</button>' +
+        '<button class="btn sm ghost" id="dlMonDoc" type="button">월간보고서 (.doc) ⇩</button>' +
+        "</div>";
+    }
+    h += "</section>";
 
     h += '<div class="g2" style="margin-bottom:12px">';
     h += '<section class="card pad"><div class="sec-h"><h2>국가별</h2><span class="hint">수집 · 관심 · 최고 확률</span></div>' +
@@ -1268,14 +1424,28 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     return h;
   }
   function bindReport(){
-    document.getElementById("copyRep").addEventListener("click", function(){ copyText(reportText(), "주간 동향 초안을 복사했어요"); });
-    document.getElementById("copyRepAll").addEventListener("click", function(){
+    Array.prototype.forEach.call(elView.querySelectorAll("[data-rm]"), function(b){
+      b.addEventListener("click", function(){
+        REP_MODE = b.getAttribute("data-rm");
+        render();
+      });
+    });
+    var cRep = document.getElementById("copyRep");
+    if(cRep) cRep.addEventListener("click", function(){ copyText(reportText(), "주간 동향 초안을 복사했어요"); });
+    var cAll = document.getElementById("copyRepAll");
+    if(cAll) cAll.addEventListener("click", function(){
       var txt = reportText() + "\n\n4. 관심공고별 수행 가능성 검토 초안\n\n" +
         sorted(ST.filter(function(t){ return bucketOf(t) === "watch"; })).map(function(t, i){
           return "[" + (i + 1) + "] " + t.title + "\n" + t.draft;
         }).join("\n\n");
       copyText(txt, "동향·검토 초안을 복사했어요");
     });
+    var dlW = document.getElementById("dlWeekDoc");
+    if(dlW) dlW.addEventListener("click", function(){ downloadDoc("해외발전사업정보_주간보고_" + stamp() + ".doc", weeklyDocHTML()); });
+    var cMon = document.getElementById("copyMon");
+    if(cMon) cMon.addEventListener("click", function(){ copyText(monthlyText(), "월간 보고서 초안을 복사했어요"); });
+    var dlM = document.getElementById("dlMonDoc");
+    if(dlM) dlM.addEventListener("click", function(){ downloadDoc("해외입찰정보_월간보고_" + stamp() + ".doc", monthlyDocHTML()); });
     Array.prototype.forEach.call(elView.querySelectorAll("[data-exp]"), function(b){
       b.addEventListener("click", function(){
         var k = b.getAttribute("data-exp");
