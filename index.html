@@ -310,9 +310,25 @@
     display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600}
   .exp span.s{font-size:10.5px;color:var(--ink3);font-weight:500}
   .footnote{font-size:10.5px;color:var(--ink3);line-height:1.6;margin-top:14px;padding-top:11px;border-top:1px dashed var(--line)}
+  .print-doc{display:none}
+  @media print{
+    body *{visibility:hidden !important}
+    #printDoc,#printDoc *{visibility:visible !important}
+    #printDoc{display:block !important;position:absolute;left:0;top:0;width:100%;padding:0 12px;background:#fff;color:#111;font-family:"Malgun Gothic","맑은 고딕",sans-serif;font-size:10pt;line-height:1.5}
+    #printDoc h1{font-size:15pt;text-align:center;border-bottom:2px solid #0B3D3A;padding-bottom:6px;margin:0 0 6px;color:#0B3D3A}
+    #printDoc .pmeta{text-align:right;font-size:9pt;color:#555;margin-bottom:12px}
+    #printDoc h2{font-size:11.5pt;color:#0B3D3A;margin:14px 0 6px}
+    #printDoc p{margin:4px 0;font-size:9.5pt}
+    #printDoc table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:8.5pt;page-break-inside:auto}
+    #printDoc tr{page-break-inside:avoid}
+    #printDoc th,#printDoc td{border:1px solid #888;padding:4px 5px;vertical-align:top}
+    #printDoc th{background:#EDF4F2 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-weight:700;text-align:center}
+    #printDoc .n{text-align:right}#printDoc .c{text-align:center}
+  }
 </style>
 </head>
 <body>
+<div id="printDoc" class="print-doc"></div>
 <div class="app">
   <header class="top">
     <div class="top-in">
@@ -340,8 +356,9 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
   var SEED = window.__STATIC_SEED__ || {};
   var LS_FB  = "kps_curation_feedback_v1";
   var LS_SET = "kps_curation_settings_v1";
+  var FB_BASE = "https://kps-ai-curation-default-rtdb.firebaseio.com/kps_curation_shared";
   var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
-  var serverMode = null;   /* null=미확인, true=사내 API, false=로컬 */
+  var serverMode = null;   /* null=미확인, true=사내 API, false=로컬/Firebase */
 
   function readLS(k){
     try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; }catch(e){ return null; }
@@ -382,8 +399,38 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
   function bodyOf(init){
     try{ return JSON.parse((init && init.body) || "{}") || {}; }catch(e){ return {}; }
   }
+  function fbGet(sub){
+    if(!nativeFetch) return Promise.resolve(null);
+    return nativeFetch(FB_BASE + (sub || "") + ".json?t=" + Date.now()).then(function(r){
+      return r.ok ? r.json() : null;
+    }).catch(function(){ return null; });
+  }
+  function fbPut(sub, val){
+    if(!nativeFetch) return Promise.resolve(false);
+    return nativeFetch(FB_BASE + (sub || "") + ".json", {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(val)
+    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+  }
   function handleLocal(path, init){
-    if(/api\/load$/.test(path)) return reply(localLoad());
+    if(/api\/load$/.test(path)){
+      return fbGet("").then(function(remote){
+        var d = localLoad();
+        if(remote && typeof remote === "object"){
+          if(remote.settings){
+            d.settings = Object.assign({}, SEED.settings || {}, remote.settings);
+            writeLS(LS_SET, {settings: d.settings, saved_at: remote.settings.savedAt || ""});
+          }
+          if(remote.feedback){
+            d.feedback = remote.feedback;
+            writeLS(LS_FB, d.feedback);
+          }
+          d.meta = Object.assign({}, d.meta, {storage: "firebase-shared"});
+        }
+        return reply(d);
+      });
+    }
 
     if(/api\/feedback$/.test(path)){
       var b = bodyOf(init);
@@ -395,14 +442,18 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
         return reply({ok: false, error: "bad_request"}, 400);
       var fb = readLS(LS_FB) || {};
       var at = stamp();
-      fb[tid] = {verdict: verdict, reason: reason, at: at, by: "PC 웹(로컬 저장)"};
+      var item = {verdict: verdict, reason: reason, at: at, by: "부서 공유(웹)"};
+      fb[tid] = item;
       writeLS(LS_FB, fb);
-      return reply({ok: true, feedback: {tender_id: tid, verdict: verdict, reason: reason, at: at, by: "PC 웹(로컬 저장)"}});
+      return fbPut("/feedback/" + encodeURIComponent(tid), item).then(function(){
+        return reply({ok: true, feedback: Object.assign({tender_id: tid}, item)});
+      });
     }
 
     if(/api\/settings$/.test(path)){
       var s = bodyOf(init);
-      var cur = Object.assign({}, SEED.settings || {}, readLS(LS_SET) || {});
+      var stored = readLS(LS_SET) || {};
+      var cur = Object.assign({}, SEED.settings || {}, stored.settings || stored);
       ["threshold", "review_floor"].forEach(function(k){
         var v = parseFloat(s[k]);
         if(!isNaN(v)) cur[k] = Math.round(v * 100) / 100;
@@ -424,8 +475,11 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
       if(cur.review_floor >= cur.threshold)
         cur.review_floor = Math.max(0.10, Math.round((cur.threshold - 0.20) * 100) / 100);
       var at = stamp();
+      cur.savedAt = at;
       writeLS(LS_SET, {settings: cur, saved_at: at});
-      return reply({ok: true, settings: cur, saved_at: at});
+      return fbPut("/settings", cur).then(function(){
+        return reply({ok: true, settings: cur, saved_at: at});
+      });
     }
     return null;
   }
@@ -1353,6 +1407,62 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     });
     return out.join("\n");
   }
+  function printReportPDF(html){
+    var el = document.getElementById("printDoc");
+    if(!el){ toast("인쇄 영역을 찾지 못했어요"); return; }
+    el.innerHTML = html;
+    setTimeout(function(){ window.print(); }, 60);
+  }
+  function weeklyPrintHTML(){
+    var c = counts();
+    var watching = sorted(ST.filter(function(t){ return bucketOf(t) === "watch"; }));
+    var h = "<h1>해외 발전사업정보 AI 큐레이션 주간 동향 보고</h1>" +
+      '<p class="pmeta">기준일: ' + esc(META.dataset_stamp || stamp()) + " · 작성: " + esc(SET.senderName || "해외발전사업처 사업개발부") + "</p>" +
+      "<h2>1. 수집 · 판정 요약</h2>" +
+      "<p>수집원 " + SRC.length + "곳 총 " + c.total + "건 중 관심공고 " + c.watch + "건, 검토 대상 " + c.review + "건, 보관 " + c.archive + "건, 규칙 필터 제외 " + c.excluded + "건</p>" +
+      "<h2>2. 관심공고 현황 (확률 높은 순)</h2>" +
+      "<table><thead><tr><th>No</th><th>국가</th><th>공고명</th><th>설비·역무</th><th>수집원</th><th>마감</th><th>확률</th></tr></thead><tbody>" +
+      watching.map(function(t, i){
+        return '<tr><td class="c">' + (i + 1) + "</td><td>" + esc(t.country) + "</td><td>" + esc(t.title) + "</td><td>" +
+          esc(t.plant_type + " · " + t.scope_label) + "</td><td>" + esc(shortSrc(t.source)) + '</td><td class="c">' +
+          esc(t.deadline ? shortDate(t.deadline) : "미정") + '</td><td class="n">' + fmt2(scoreOf(t)) + "</td></tr>";
+      }).join("") + "</tbody></table>" +
+      "<h2>3. 건별 수행 가능성 검토 초안</h2>" +
+      watching.map(function(t, i){
+        return "<p><b>[" + (i + 1) + "] " + esc(t.title) + "</b><br>" + esc(t.draft).replace(/\n/g, "<br>") + "</p>";
+      }).join("");
+    return h;
+  }
+  function monthlyPrintHTML(){
+    var m = monthlyData();
+    var h = "<h1>해외 입찰 사업정보 월간 업데이트 보고</h1>" +
+      '<p class="pmeta">기준일: ' + esc(META.dataset_stamp || stamp()) + " · 작성: " + esc(SET.senderName || "해외발전사업처 사업개발부") + "</p>" +
+      "<h2>1. 정보원별 · 사업분류별 집계표</h2>" +
+      "<table><thead><tr><th>구분</th>" + m.srcNames.map(function(sn){ return "<th>" + esc(sn) + "</th>"; }).join("") + "<th>합계</th></tr></thead><tbody>" +
+      m.cats.map(function(cat){
+        return "<tr><td class=\"c\"><b>" + esc(cat) + "</b></td>" + m.srcNames.map(function(sn){
+          var v = m.mat[cat][sn]; return '<td class="n">' + (v ? v : "-") + "</td>";
+        }).join("") + '<td class="n"><b>' + m.mat[cat].total + "</b></td></tr>";
+      }).join("") +
+      '<tr><td class="c"><b>합계</b></td>' + m.srcNames.map(function(sn){
+        var v = m.colTot[sn]; return '<td class="n"><b>' + (v ? v : "-") + "</b></td>";
+      }).join("") + '<td class="n"><b>' + m.colTot.total + "</b></td></tr></tbody></table>" +
+      "<h2>2. 후속 기회 검토 (관심공고)</h2>" +
+      m.watching.slice(0, 5).map(function(t, i){
+        return "<p><b>" + (i + 1) + ") [" + esc(t.country) + "] " + esc(t.title) + "</b> (확률 " + fmt2(scoreOf(t)) + ")<br>" +
+          "발주처: " + esc(t.buyer) + " · 마감: " + esc(t.deadline ? shortDate(t.deadline) : "미정") + " · 역무: " + esc(t.scope_label) + "</p>";
+      }).join("") +
+      "<h2>3. 특이사항</h2>" +
+      "<p>· 마감 임박(D-10 이내): " + esc(m.due.length ? m.due.map(function(t){ return t.country + " " + t.title.slice(0, 22) + "…(" + shortDate(t.deadline) + ")"; }).join(", ") : "해당 없음") + "</p>" +
+      "<h2>붙임 1. 해외 입찰 사업정보 수집 목록 (" + m.active.length + "건)</h2>" +
+      "<table><thead><tr><th>No</th><th>구분</th><th>국가</th><th>공고명</th><th>발주처</th><th>수집원</th><th>마감일</th><th>판정</th></tr></thead><tbody>" +
+      m.active.map(function(t, i){
+        return '<tr><td class="c">' + (i + 1) + '</td><td class="c">' + esc(bizCat(t)) + "</td><td>" + esc(t.country) + "</td><td>" +
+          esc(t.title) + "</td><td>" + esc(t.buyer) + "</td><td>" + esc(shortSrc(t.source)) + '</td><td class="c">' +
+          esc(t.deadline ? shortDate(t.deadline) : "미정") + '</td><td class="c">' + esc(statusLabel(t)) + "</td></tr>";
+      }).join("") + "</tbody></table>";
+    return h;
+  }
   function weeklyDocxXML(){
     var c = counts();
     var watching = sorted(ST.filter(function(t){ return bucketOf(t) === "watch"; }));
@@ -1433,9 +1543,10 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     if(REP_MODE === "weekly"){
       h += '<pre class="rep-pre" id="repPre">' + esc(reportText()) + "</pre>" +
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-        '<button class="btn sm" id="copyRep" type="button">주간 초안 복사</button>' +
-        '<button class="btn sm ghost" id="copyRepAll" type="button">검토 초안까지 함께 복사</button>' +
-        '<button class="btn sm ghost" id="dlWeekDoc" type="button">주간보고서 (.docx) ⇩</button>' +
+        '<button class="btn sm" id="dlWeekPdf" type="button">PDF 저장 · 인쇄 ⇩</button>' +
+        '<button class="btn sm ghost" id="dlWeekDoc" type="button">워드 (.docx) ⇩</button>' +
+        '<button class="btn sm ghost" id="copyRep" type="button">주간 초안 복사</button>' +
+        '<button class="btn sm ghost" id="copyRepAll" type="button">검토 초안까지 복사</button>' +
         "</div>";
     }else{
       var m = monthlyData();
@@ -1453,8 +1564,9 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
         }).join("") + '<td class="n"><b>' + m.colTot.total + "</b></td></tr></tbody></table></div>" +
         '<pre class="rep-pre" id="repPre">' + esc(monthlyText()) + "</pre>" +
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-        '<button class="btn sm" id="copyMon" type="button">월간 보고서 복사</button>' +
-        '<button class="btn sm ghost" id="dlMonDoc" type="button">월간보고서 (.docx) ⇩</button>' +
+        '<button class="btn sm" id="dlMonPdf" type="button">PDF 저장 · 인쇄 ⇩</button>' +
+        '<button class="btn sm ghost" id="dlMonDoc" type="button">워드 (.docx) ⇩</button>' +
+        '<button class="btn sm ghost" id="copyMon" type="button">월간 보고서 복사</button>' +
         "</div>";
     }
     h += "</section>";
@@ -1506,10 +1618,14 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
         }).join("\n\n");
       copyText(txt, "동향·검토 초안을 복사했어요");
     });
+    var dlWP = document.getElementById("dlWeekPdf");
+    if(dlWP) dlWP.addEventListener("click", function(){ printReportPDF(weeklyPrintHTML()); });
     var dlW = document.getElementById("dlWeekDoc");
     if(dlW) dlW.addEventListener("click", function(){ downloadDocx("해외발전사업정보_주간보고_" + stamp() + ".docx", weeklyDocxXML()); });
     var cMon = document.getElementById("copyMon");
     if(cMon) cMon.addEventListener("click", function(){ copyText(monthlyText(), "월간 보고서 초안을 복사했어요"); });
+    var dlMP = document.getElementById("dlMonPdf");
+    if(dlMP) dlMP.addEventListener("click", function(){ printReportPDF(monthlyPrintHTML()); });
     var dlM = document.getElementById("dlMonDoc");
     if(dlM) dlM.addEventListener("click", function(){ downloadDocx("해외입찰정보_월간보고_" + stamp() + ".docx", monthlyDocxXML()); });
     Array.prototype.forEach.call(elView.querySelectorAll("[data-exp]"), function(b){
