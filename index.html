@@ -794,17 +794,83 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
       toast("엑셀(.xlsx) 파일을 내려받았어요");
     }catch(e){ toast("엑셀 파일을 만들지 못했어요"); }
   }
-  function downloadDoc(name, bodyHtml){
-    var doc = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8">' +
-      '<style>body{font-family:"Malgun Gothic","맑은 고딕",sans-serif;font-size:10pt;line-height:1.5;color:#111}' +
-      'h1{font-size:14pt;text-align:center;border-bottom:2px solid #0B3D3A;padding-bottom:6px;margin-bottom:8px}' +
-      'h2{font-size:11pt;color:#0B3D3A;margin:14px 0 6px}p{margin:4px 0}' +
-      'table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:8.5pt}' +
-      'th,td{border:1px solid #888;padding:4px 6px;vertical-align:top}th{background:#EDF4F2;font-weight:700;text-align:center}' +
-      '.n{text-align:right}.c{text-align:center}.meta{text-align:right;font-size:9pt;color:#444;margin-bottom:10px}</style></head><body>' +
-      bodyHtml + "</body></html>";
-    download(name, "\uFEFF" + doc, "application/msword;charset=utf-8");
-    toast("보고서(.doc) 파일을 내려받았어요");
+  var DOCX_CT = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '</Types>';
+  var DOCX_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+    '</Relationships>';
+  function escXml(s){
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+  }
+  function wp(text, opt){
+    opt = opt || {};
+    var pPr = [];
+    if(opt.jc) pPr.push('<w:jc w:val="' + opt.jc + '"/>');
+    if(opt.sp) pPr.push('<w:spacing w:before="' + (opt.sp[0] || 0) + '" w:after="' + (opt.sp[1] || 0) + '"/>');
+    var rPr = [];
+    if(opt.b) rPr.push("<w:b/>");
+    if(opt.sz) rPr.push('<w:sz w:val="' + opt.sz + '"/>');
+    if(opt.color) rPr.push('<w:color w:val="' + opt.color + '"/>');
+    return "<w:p>" + (pPr.length ? "<w:pPr>" + pPr.join("") + "</w:pPr>" : "") +
+      "<w:r>" + (rPr.length ? "<w:rPr>" + rPr.join("") + "</w:rPr>" : "") +
+      '<w:t xml:space="preserve">' + escXml(text) + "</w:t></w:r></w:p>";
+  }
+  function wtbl(headers, rows, aligns){
+    var nCols = headers && headers.length ? headers.length : (rows.length ? rows[0].length : 1);
+    var colW = Math.floor(9000 / nCols);
+    var grid = "";
+    for(var g = 0; g < nCols; g++) grid += '<w:gridCol w:w="' + colW + '"/>';
+    var h = '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>' +
+      '<w:top w:val="single" w:sz="4" w:space="0" w:color="888888"/>' +
+      '<w:left w:val="single" w:sz="4" w:space="0" w:color="888888"/>' +
+      '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="888888"/>' +
+      '<w:right w:val="single" w:sz="4" w:space="0" w:color="888888"/>' +
+      '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="888888"/>' +
+      '<w:insideV w:val="single" w:sz="4" w:space="0" w:color="888888"/>' +
+      '</w:tblBorders></w:tblPr><w:tblGrid>' + grid + "</w:tblGrid>";
+    if(headers && headers.length){
+      h += "<w:tr>" + headers.map(function(th, i){
+        var jc = (aligns && aligns[i]) || "center";
+        return '<w:tc><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="EDF4F2"/></w:tcPr>' +
+          wp(th, {b:true, sz:18, jc:jc, sp:[40,40]}) + "</w:tc>";
+      }).join("") + "</w:tr>";
+    }
+    rows.forEach(function(row){
+      h += "<w:tr>" + row.map(function(cell, i){
+        var v = cell === undefined || cell === null ? "" : String(cell);
+        var jc = (aligns && aligns[i]) || (typeof cell === "number" ? "right" : "left");
+        var isB = i === 0 && (v === "화력" || v === "공사" || v === "자재·용역" || v === "기타" || v === "합계");
+        return "<w:tc>" + wp(v, {b:isB, sz:18, jc:jc, sp:[30,30]}) + "</w:tc>";
+      }).join("") + "</w:tr>";
+    });
+    h += "</w:tbl>";
+    return h;
+  }
+  function docxBytes(bodyXml){
+    var docXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      "<w:body>" + bodyXml + "</w:body></w:document>";
+    return zipStore([
+      {name: "[Content_Types].xml", data: utf8(DOCX_CT)},
+      {name: "_rels/.rels", data: utf8(DOCX_RELS)},
+      {name: "word/document.xml", data: utf8(docXml)}
+    ]);
+  }
+  function downloadDocx(name, bodyXml){
+    try{
+      download(name, docxBytes(bodyXml), "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      toast("워드(.docx) 파일을 내려받았어요");
+    }catch(e){ toast("워드 파일을 만들지 못했어요"); }
   }
   function stamp(){
     var d = new Date();
@@ -1287,55 +1353,55 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     });
     return out.join("\n");
   }
-  function weeklyDocHTML(){
+  function weeklyDocxXML(){
     var c = counts();
     var watching = sorted(ST.filter(function(t){ return bucketOf(t) === "watch"; }));
-    var h = "<h1>해외 발전사업정보 AI 큐레이션 주간 동향 보고</h1>" +
-      '<p class="meta">기준일: ' + esc(META.dataset_stamp || stamp()) + " · 작성: " + esc(SET.senderName || "해외발전사업처 사업개발부") + "</p>" +
-      "<h2>1. 수집 · 판정 요약</h2>" +
-      "<p>수집원 " + SRC.length + "곳 총 " + c.total + "건 중 관심공고 " + c.watch + "건, 검토 대상 " + c.review + "건, 보관 " + c.archive + "건, 규칙 필터 제외 " + c.excluded + "건</p>" +
-      "<h2>2. 관심공고 현황 (확률 높은 순)</h2>" +
-      "<table><thead><tr><th>No</th><th>국가</th><th>공고명</th><th>설비·역무</th><th>수집원</th><th>마감</th><th>확률</th></tr></thead><tbody>" +
-      watching.map(function(t, i){
-        return '<tr><td class="c">' + (i + 1) + "</td><td>" + esc(t.country) + "</td><td>" + esc(t.title) + "</td><td>" +
-          esc(t.plant_type + " · " + t.scope_label) + "</td><td>" + esc(shortSrc(t.source)) + '</td><td class="c">' +
-          esc(t.deadline ? shortDate(t.deadline) : "미정") + '</td><td class="n">' + fmt2(scoreOf(t)) + "</td></tr>";
-      }).join("") + "</tbody></table>" +
-      "<h2>3. 건별 수행 가능성 검토 초안</h2>" +
-      watching.map(function(t, i){
-        return "<p><b>[" + (i + 1) + "] " + esc(t.title) + "</b><br>" + esc(t.draft).replace(/\n/g, "<br>") + "</p>";
-      }).join("");
-    return h;
+    var b = [];
+    b.push(wp("해외 발전사업정보 AI 큐레이션 주간 동향 보고", {b:true, sz:32, color:"0B3D3A", jc:"center", sp:[100,160]}));
+    b.push(wp("기준일: " + (META.dataset_stamp || stamp()) + " · 작성: " + (SET.senderName || "해외발전사업처 사업개발부"), {sz:18, color:"666666", jc:"right", sp:[0,160]}));
+    b.push(wp("1. 수집 · 판정 요약", {b:true, sz:24, color:"0B3D3A", sp:[160,80]}));
+    b.push(wp("수집원 " + SRC.length + "곳 총 " + c.total + "건 중 관심공고 " + c.watch + "건, 검토 대상 " + c.review + "건, 보관 " + c.archive + "건, 규칙 필터 제외 " + c.excluded + "건", {sz:20, sp:[0,120]}));
+    b.push(wp("2. 관심공고 현황 (확률 높은 순)", {b:true, sz:24, color:"0B3D3A", sp:[160,80]}));
+    var rows = watching.map(function(t, i){
+      return [i + 1, t.country, t.title, t.plant_type + " · " + t.scope_label, shortSrc(t.source), t.deadline ? shortDate(t.deadline) : "미정", fmt2(scoreOf(t))];
+    });
+    b.push(wtbl(["No", "국가", "공고명", "설비·역무", "수집원", "마감", "확률"], rows, ["center", "left", "left", "left", "left", "center", "right"]));
+    b.push(wp("3. 건별 수행 가능성 검토 초안", {b:true, sz:24, color:"0B3D3A", sp:[160,80]}));
+    watching.forEach(function(t, i){
+      b.push(wp("[" + (i + 1) + "] " + t.title, {b:true, sz:20, sp:[80,20]}));
+      String(t.draft || "").split("\n").forEach(function(line){
+        if(line.trim()) b.push(wp(line, {sz:18, sp:[0,40]}));
+      });
+    });
+    return b.join("");
   }
-  function monthlyDocHTML(){
+  function monthlyDocxXML(){
     var m = monthlyData();
-    var h = "<h1>해외 입찰 사업정보 월간 업데이트 보고</h1>" +
-      '<p class="meta">기준일: ' + esc(META.dataset_stamp || stamp()) + " · 작성: " + esc(SET.senderName || "해외발전사업처 사업개발부") + "</p>" +
-      "<h2>1. 정보원별 · 사업분류별 집계표</h2>" +
-      "<table><thead><tr><th>구분</th>" + m.srcNames.map(function(sn){ return "<th>" + esc(sn) + "</th>"; }).join("") + "<th>합계</th></tr></thead><tbody>" +
-      m.cats.map(function(cat){
-        return "<tr><td><b>" + esc(cat) + "</b></td>" + m.srcNames.map(function(sn){
-          var v = m.mat[cat][sn]; return '<td class="n">' + (v ? v : "-") + "</td>";
-        }).join("") + '<td class="n"><b>' + m.mat[cat].total + "</b></td></tr>";
-      }).join("") +
-      '<tr><td><b>합계</b></td>' + m.srcNames.map(function(sn){
-        var v = m.colTot[sn]; return '<td class="n"><b>' + (v ? v : "-") + "</b></td>";
-      }).join("") + '<td class="n"><b>' + m.colTot.total + "</b></td></tr></tbody></table>" +
-      "<h2>2. 후속 기회 검토 (관심공고)</h2>" +
-      m.watching.slice(0, 5).map(function(t, i){
-        return "<p><b>" + (i + 1) + ") [" + esc(t.country) + "] " + esc(t.title) + "</b> (확률 " + fmt2(scoreOf(t)) + ")<br>" +
-          "발주처: " + esc(t.buyer) + " · 마감: " + esc(t.deadline ? shortDate(t.deadline) : "미정") + " · 역무: " + esc(t.scope_label) + "</p>";
-      }).join("") +
-      "<h2>3. 특이사항</h2>" +
-      "<p>· 마감 임박(D-10 이내): " + esc(m.due.length ? m.due.map(function(t){ return t.country + " " + t.title.slice(0, 22) + "…(" + shortDate(t.deadline) + ")"; }).join(", ") : "해당 없음") + "</p>" +
-      "<h2>붙임 1. 해외 입찰 사업정보 수집 목록 (" + m.active.length + "건)</h2>" +
-      "<table><thead><tr><th>No</th><th>구분</th><th>국가</th><th>공고명</th><th>발주처</th><th>수집원</th><th>마감일</th><th>판정</th></tr></thead><tbody>" +
-      m.active.map(function(t, i){
-        return '<tr><td class="c">' + (i + 1) + '</td><td class="c">' + esc(bizCat(t)) + "</td><td>" + esc(t.country) + "</td><td>" +
-          esc(t.title) + "</td><td>" + esc(t.buyer) + "</td><td>" + esc(shortSrc(t.source)) + '</td><td class="c">' +
-          esc(t.deadline ? shortDate(t.deadline) : "미정") + '</td><td class="c">' + esc(statusLabel(t)) + "</td></tr>";
-      }).join("") + "</tbody></table>";
-    return h;
+    var b = [];
+    b.push(wp("해외 입찰 사업정보 월간 업데이트 보고", {b:true, sz:32, color:"0B3D3A", jc:"center", sp:[100,160]}));
+    b.push(wp("기준일: " + (META.dataset_stamp || stamp()) + " · 작성: " + (SET.senderName || "해외발전사업처 사업개발부"), {sz:18, color:"666666", jc:"right", sp:[0,160]}));
+    b.push(wp("1. 정보원별 · 사업분류별 집계표", {b:true, sz:24, color:"0B3D3A", sp:[160,80]}));
+    var headers1 = ["구분"].concat(m.srcNames).concat(["합계"]);
+    var rows1 = m.cats.map(function(cat){
+      return [cat].concat(m.srcNames.map(function(sn){ var v = m.mat[cat][sn]; return v ? v : "-"; })).concat([m.mat[cat].total]);
+    });
+    rows1.push(["합계"].concat(m.srcNames.map(function(sn){ var v = m.colTot[sn]; return v ? v : "-"; })).concat([m.colTot.total]));
+    b.push(wtbl(headers1, rows1, ["center"].concat(m.srcNames.map(function(){ return "right"; })).concat(["right"])));
+
+    b.push(wp("2. 후속 기회 검토 (관심공고)", {b:true, sz:24, color:"0B3D3A", sp:[160,80]}));
+    m.watching.slice(0, 5).forEach(function(t, i){
+      b.push(wp((i + 1) + ") [" + t.country + "] " + t.title + " (확률 " + fmt2(scoreOf(t)) + ")", {b:true, sz:20, sp:[60,20]}));
+      b.push(wp("발주처: " + t.buyer + " · 마감: " + (t.deadline ? shortDate(t.deadline) : "미정") + " · 역무: " + t.scope_label, {sz:18, sp:[0,60]}));
+    });
+    b.push(wp("3. 특이사항", {b:true, sz:24, color:"0B3D3A", sp:[160,80]}));
+    b.push(wp("· 마감 임박(D-10 이내): " + (m.due.length ? m.due.map(function(t){ return t.country + " " + t.title.slice(0, 22) + "…(" + shortDate(t.deadline) + ")"; }).join(", ") : "해당 없음"), {sz:18, sp:[0,100]}));
+
+    b.push(wp("붙임 1. 해외 입찰 사업정보 수집 목록 (" + m.active.length + "건)", {b:true, sz:24, color:"0B3D3A", sp:[160,80]}));
+    var rows2 = m.active.map(function(t, i){
+      return [i + 1, bizCat(t), t.country, t.title, t.buyer, shortSrc(t.source), t.deadline ? shortDate(t.deadline) : "미정", statusLabel(t)];
+    });
+    b.push(wtbl(["No", "구분", "국가", "공고명", "발주처", "수집원", "마감일", "판정"], rows2, ["center", "center", "left", "left", "left", "left", "center", "center"]));
+    return b.join("");
   }
   function reportHTML(){
     var c = counts();
@@ -1369,7 +1435,7 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
         '<button class="btn sm" id="copyRep" type="button">주간 초안 복사</button>' +
         '<button class="btn sm ghost" id="copyRepAll" type="button">검토 초안까지 함께 복사</button>' +
-        '<button class="btn sm ghost" id="dlWeekDoc" type="button">주간보고서 (.doc) ⇩</button>' +
+        '<button class="btn sm ghost" id="dlWeekDoc" type="button">주간보고서 (.docx) ⇩</button>' +
         "</div>";
     }else{
       var m = monthlyData();
@@ -1388,7 +1454,7 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
         '<pre class="rep-pre" id="repPre">' + esc(monthlyText()) + "</pre>" +
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
         '<button class="btn sm" id="copyMon" type="button">월간 보고서 복사</button>' +
-        '<button class="btn sm ghost" id="dlMonDoc" type="button">월간보고서 (.doc) ⇩</button>' +
+        '<button class="btn sm ghost" id="dlMonDoc" type="button">월간보고서 (.docx) ⇩</button>' +
         "</div>";
     }
     h += "</section>";
@@ -1441,11 +1507,11 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
       copyText(txt, "동향·검토 초안을 복사했어요");
     });
     var dlW = document.getElementById("dlWeekDoc");
-    if(dlW) dlW.addEventListener("click", function(){ downloadDoc("해외발전사업정보_주간보고_" + stamp() + ".doc", weeklyDocHTML()); });
+    if(dlW) dlW.addEventListener("click", function(){ downloadDocx("해외발전사업정보_주간보고_" + stamp() + ".docx", weeklyDocxXML()); });
     var cMon = document.getElementById("copyMon");
     if(cMon) cMon.addEventListener("click", function(){ copyText(monthlyText(), "월간 보고서 초안을 복사했어요"); });
     var dlM = document.getElementById("dlMonDoc");
-    if(dlM) dlM.addEventListener("click", function(){ downloadDoc("해외입찰정보_월간보고_" + stamp() + ".doc", monthlyDocHTML()); });
+    if(dlM) dlM.addEventListener("click", function(){ downloadDocx("해외입찰정보_월간보고_" + stamp() + ".docx", monthlyDocxXML()); });
     Array.prototype.forEach.call(elView.querySelectorAll("[data-exp]"), function(b){
       b.addEventListener("click", function(){
         var k = b.getAttribute("data-exp");
