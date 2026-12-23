@@ -99,6 +99,15 @@ def _workspace_prev(tenders, stamp, label):
             json.dump(app_prev, fh, ensure_ascii=False, indent=1)
     except OSError:
         pass
+    # 미니앱 백엔드에는 .py 파일만 함께 업로드되므로 같은 내용을 파이썬 모듈로도 기록한다
+    try:
+        import pprint
+        with open(os.path.join(SRC_DIR, "prev_snapshot.py"), "w", encoding="utf-8") as fh:
+            fh.write("# -*- coding: utf-8 -*-\n"
+                     "\"\"\"자동 생성 파일 — build_gh_pages.py 가 기록한 전일 대비 비교 기준 스냅샷 (직접 수정 금지).\"\"\"\n"
+                     "PREV_SNAPSHOT = " + pprint.pformat(app_prev, width=120, sort_dicts=False) + "\n")
+    except OSError:
+        pass
     return _prev_meta(baseline, on)
 
 
