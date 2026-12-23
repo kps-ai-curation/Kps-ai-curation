@@ -172,6 +172,11 @@
   button.hchip{cursor:pointer;transition:transform .12s,box-shadow .15s}
   button.hchip:hover{box-shadow:0 3px 10px rgba(11,39,66,.18);transform:translateY(-1px)}
   button.hchip:active{transform:translateY(0)}
+  /* 모바일: 히어로 칩 3개를 한 줄에 꽉 차게 (높이는 유지) */
+  @media (max-width:520px){
+    .hero-chips{flex-wrap:nowrap;gap:5px;width:100%}
+    .hero-chips .hchip{flex:1 1 auto;justify-content:center;min-width:0;padding:5px 6px;gap:3px}
+  }
 
   /* ---------- 점수 산정 근거 · 원문/첨부 링크 (1차) ---------- */
   .sbasis{margin:10px 0 2px;padding:9px 10px;background:var(--panel2);border:1px solid var(--line2);border-radius:9px}
@@ -1664,14 +1669,14 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
       '<div class="hero-big"><b class="' + (c.watch ? "mid" : "") + '">' + c.watch + '</b>건 관심공고 · 이번 주 마감 <b class="' +
         (due.length ? "hi" : "") + '">' + due.length + '</b>건</div>' +
       '<div class="hero-d">' + esc(lbl) + " · " + SRC.length + "대 정보원 · 임계값 " + fmt2(num(SET.threshold, .6)) + '</div>' +
+      '</div>' +
+      '<button class="hero-go" data-go="watch" type="button">관심공고 보기 ›</button></div>' +
       '<div class="hero-chips" id="heroChips">' +
         '<button class="hchip new" type="button" data-quick="new" title="이전 기준일 스냅샷 대비 새로 들어온 공고 — 클릭하면 전체 공고에서 모아 보기" aria-label="오늘 신규 ' + chg.isNew + '건 — 전체 공고에서 보기">오늘 신규 <b>' + chg.isNew + '</b>건</button>' +
         '<button class="hchip d3" type="button" data-quick="d3" title="D-3 이내 마감(접수 중, 규칙 필터 제외 기준) — 클릭하면 전체 공고에서 모아 보기" aria-label="D-3 이내 마감 ' + chg.d3 + '건 — 전체 공고에서 보기">D-3 이내 마감 <b>' + chg.d3 + '</b>건</button>' +
         '<button class="hchip chg" type="button" data-quick="chg" title="마감일이 바뀐 공고 — 클릭하면 전체 공고에서 모아 보기" aria-label="마감 변경 ' + chg.changed + '건 — 전체 공고에서 보기">마감 변경 <b>' + chg.changed + '</b>건</button>' +
       '</div>' +
-      (prevInfo().has ? '<div class="hero-d" style="margin-top:5px">비교 기준일 스냅샷 ' + esc(prevInfo().at || "이전") + '</div>' : '') +
-      '</div>' +
-      '<button class="hero-go" data-go="watch" type="button">관심공고 보기 ›</button></div>';
+      (prevInfo().has ? '<div class="hero-d" style="margin-top:5px">비교 기준일 스냅샷 ' + esc(prevInfo().at || "이전") + '</div>' : '');
 
     h += '<ul class="hero-list">';
     h += '<li><span class="hk">최우선</span><span class="hv">' +
