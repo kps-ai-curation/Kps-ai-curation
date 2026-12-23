@@ -168,6 +168,10 @@
     .hchip.new{background:#12351f;border-color:#1f5a35;color:#7fe0a0} .hchip.new b{color:#7fe0a0}
     .hchip.chg{background:#1c2550;border-color:#2e3b7a;color:#a9b8ff} .hchip.chg b{color:#a9b8ff}
   }
+  /* 칩 클릭 → 전체 공고 빠른 필터 */
+  button.hchip{cursor:pointer;transition:transform .12s,box-shadow .15s}
+  button.hchip:hover{box-shadow:0 3px 10px rgba(11,39,66,.18);transform:translateY(-1px)}
+  button.hchip:active{transform:translateY(0)}
 
   /* ---------- 점수 산정 근거 · 원문/첨부 링크 (1차) ---------- */
   .sbasis{margin:10px 0 2px;padding:9px 10px;background:var(--panel2);border:1px solid var(--line2);border-radius:9px}
@@ -309,6 +313,25 @@
   .row .arw{color:var(--ink3);font-size:15px;text-align:right}
   .row .legt{font-size:10px;color:var(--orange);font-weight:700}
   .empty{padding:22px 14px;text-align:center;color:var(--ink3);font-size:12.5px}
+
+  /* ---------- 빠른 필터 배지 (대시보드 칩 → 전체 공고) ---------- */
+  .qbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 9px}
+  .qbar .qk{font-size:10.5px;font-weight:800;letter-spacing:.04em;color:var(--ink3)}
+  .qbadge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border-radius:8px;
+    padding:4px 5px 4px 10px;background:var(--teal-bg);border:1px solid var(--teal-line);color:var(--teal);white-space:nowrap}
+  .qbadge.new{background:#e3f6e8;border-color:#bfe6cb;color:#1b7a3d}
+  .qbadge.d3,.qbadge.d7{background:var(--orange-bg);border-color:#f3cda9;color:var(--orange)}
+  .qbadge.chg{background:#e8ecff;border-color:#c9d2ff;color:#3247a8}
+  @media (prefers-color-scheme: dark){
+    .qbadge.new{background:#12351f;border-color:#1f5a35;color:#7fe0a0}
+    .qbadge.chg{background:#1c2550;border-color:#2e3b7a;color:#a9b8ff}
+  }
+  .qbadge b{font-family:'JetBrains Mono',monospace;font-weight:800}
+  .qbadge .qx{border:0;background:transparent;color:inherit;font-size:15px;line-height:1;font-weight:700;
+    padding:2px 5px;border-radius:6px}
+  .qbadge .qx:hover{background:rgba(0,0,0,.08)}
+  .qbadge .qx:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+  .qbar .qclear{min-height:30px;padding:4px 9px}
 
   /* ---------- detail ---------- */
   .dhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -797,6 +820,7 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
   var ST = [], SRC = [], SET = {}, FB = {}, META = {}, RV = {};
   var VIEW = "dash", CUR = null, REP_MODE = "weekly";
   var FILTER = {country:"", plant:"", scope:"", source:"", status:"", q:"", review:""};
+  var QUICK = "";   /* 대시보드 칩에서 넘어온 빠른 필터: "" | new | d3 | chg | d7 — 전체 공고 탭에서만 적용 */
   var SORT = "score";
   var PICK = {verdict:"", reason:""};
 
@@ -985,6 +1009,39 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
       if(bucketOf(t) !== "excluded" && t.round === "open" && d !== null && d >= 0 && d <= 3) c.d3++;
     });
     return c;
+  }
+
+  /* ---------- 빠른 필터 (대시보드 칩 → 전체 공고) ----------
+     칩 숫자(changeCounts·counts.due)와 같은 판정 함수를 써서 배지 건수와 표시 행 수가 항상 일치한다 */
+  var QUICK_META = {
+    "new": {label:"오늘 신규"},
+    "d3":  {label:"D-3 이내 마감"},
+    "chg": {label:"마감 변경"},
+    "d7":  {label:"D-7 이내 마감"}
+  };
+  function matchQuick(t, key){
+    if(!t) return false;
+    if(key === "new") return isNewTender(t);
+    if(key === "chg") return !!deadlineChange(t);
+    var lim = key === "d3" ? 3 : (key === "d7" ? 7 : -1);
+    if(lim < 0) return false;
+    var d = dday(t);
+    return bucketOf(t) !== "excluded" && t.round === "open" && d !== null && d >= 0 && d <= lim;
+  }
+  function quickCount(key){
+    var n = 0;
+    ST.forEach(function(t){ if(matchQuick(t, key)) n++; });
+    return n;
+  }
+  function quickBarHTML(){
+    if(!QUICK || !QUICK_META[QUICK]) return "";
+    var m = QUICK_META[QUICK];
+    return '<div class="qbar" id="quickBar">' +
+      '<span class="qk">빠른 필터</span>' +
+      '<span class="qbadge ' + esc(QUICK) + '">' + esc(m.label) + ' (<b>' + quickCount(QUICK) + '</b>건) ' +
+      '<button class="qx" type="button" data-qclear aria-label="빠른 필터 해제: ' + esc(m.label) + '" title="빠른 필터 해제">×</button></span>' +
+      '<button class="btn sm ghost qclear" type="button" data-qclear>해제</button>' +
+      '</div>';
   }
 
   /* ---------- 검토 상태 (2차 협업) ---------- */
@@ -1497,17 +1554,33 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     }
     if(VIEW === r.view && !CUR) return;
     VIEW = r.view; CUR = null;
+    if(r.view !== "all") QUICK = "";   /* 전체 공고 밖으로 나가면 빠른 필터는 풀린다 */
     FILTER = {country:"", plant:"", scope:"", source:"", status:"", q:"", review:""};
     renderRail(); renderView();
     window.scrollTo(0, 0);
   }
 
-  function go(v){
+  function go(v, keepQuick){
     VIEW = v; CUR = null;
+    if(!keepQuick) QUICK = "";
     FILTER = {country:"", plant:"", scope:"", source:"", status:"", q:"", review:""};
     setRoute(v);
     renderRail(); renderView();
     window.scrollTo(0, 0);
+  }
+  /* 대시보드 칩 클릭 — 전체 공고 탭 + 빠른 필터 */
+  function goQuick(key){
+    if(!QUICK_META[key]) return;
+    QUICK = key; VIEW = "all"; CUR = null;
+    FILTER = {country:"", plant:"", scope:"", source:"", status:"", q:"", review:""};
+    setRoute("all");
+    renderRail(); renderView();
+    window.scrollTo(0, 0);
+  }
+  function clearQuick(){
+    if(!QUICK) return;
+    QUICK = "";
+    renderView();
   }
 
   /* ---------- rows ---------- */
@@ -1592,9 +1665,9 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
         (due.length ? "hi" : "") + '">' + due.length + '</b>건</div>' +
       '<div class="hero-d">' + esc(lbl) + " · " + SRC.length + "대 정보원 · 임계값 " + fmt2(num(SET.threshold, .6)) + '</div>' +
       '<div class="hero-chips" id="heroChips">' +
-        '<span class="hchip new" title="이전 기준일 스냅샷 대비 새로 들어온 공고">오늘 신규 <b>' + chg.isNew + '</b>건</span>' +
-        '<span class="hchip d3" title="D-3 이내 마감(접수 중, 규칙 필터 제외 기준)">D-3 이내 마감 <b>' + chg.d3 + '</b>건</span>' +
-        '<span class="hchip chg" title="마감일이 바뀐 공고">마감 변경 <b>' + chg.changed + '</b>건</span>' +
+        '<button class="hchip new" type="button" data-quick="new" title="이전 기준일 스냅샷 대비 새로 들어온 공고 — 클릭하면 전체 공고에서 모아 보기" aria-label="오늘 신규 ' + chg.isNew + '건 — 전체 공고에서 보기">오늘 신규 <b>' + chg.isNew + '</b>건</button>' +
+        '<button class="hchip d3" type="button" data-quick="d3" title="D-3 이내 마감(접수 중, 규칙 필터 제외 기준) — 클릭하면 전체 공고에서 모아 보기" aria-label="D-3 이내 마감 ' + chg.d3 + '건 — 전체 공고에서 보기">D-3 이내 마감 <b>' + chg.d3 + '</b>건</button>' +
+        '<button class="hchip chg" type="button" data-quick="chg" title="마감일이 바뀐 공고 — 클릭하면 전체 공고에서 모아 보기" aria-label="마감 변경 ' + chg.changed + '건 — 전체 공고에서 보기">마감 변경 <b>' + chg.changed + '</b>건</button>' +
       '</div>' +
       (prevInfo().has ? '<div class="hero-d" style="margin-top:5px">비교 기준일 스냅샷 ' + esc(prevInfo().at || "이전") + '</div>' : '') +
       '</div>' +
@@ -1652,7 +1725,7 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     h += kpi("dash-total", "수집 공고", c.total, "건", "", SRC.length + "대 정보원 · 기준 " + esc(freshness().raw), "all");
     h += kpi("dash-watch", "관심공고", c.watch, "건", "hi", "≥ " + fmt2(num(SET.threshold, .6)) + " · 일일 알림 대상", "watch");
     h += kpi("dash-review", "검토 대상", c.review, "건", "mid", fmt2(num(SET.review_floor, .4)) + " ~ " + fmt2(num(SET.threshold, .6) - .01), "review");
-    h += kpi("dash-due", "마감 임박", c.due, "건", "warn", "D-7 이내 · 접수 중", "all");
+    h += kpi("dash-due", "마감 임박", c.due, "건", "warn", "D-7 이내 · 접수 중", "all", "d7");
     h += "</section>";
 
     h += '<div class="g2" style="margin-bottom:12px">';
@@ -1672,8 +1745,8 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     h += '<p class="footnote">판정 확률은 4대 기준 세부 점수의 가중 합(발전원 20% · 역무 35% · 참가자격 30% · 공고상태 15%)이며, 마감이 지나면 공고상태 점수가 자동으로 내려갑니다. D-day와 제외 규칙(제외 국가·키워드)은 화면을 열 때마다 지금 기준으로 다시 계산됩니다. 공고 마감일·자격 요건은 입찰 전 원문 포털에서 다시 확인하세요.</p>';
     return h;
   }
-  function kpi(id, label, val, unit, tone, sub, target){
-    return '<button class="kpi ' + tone + '" data-go="' + target + '" type="button" id="' + id + '">' +
+  function kpi(id, label, val, unit, tone, sub, target, quick){
+    return '<button class="kpi ' + tone + '" data-go="' + target + '"' + (quick ? ' data-quick="' + quick + '"' : '') + ' type="button" id="' + id + '">' +
       '<span class="k">' + label + '</span><span class="v">' + val + "<small>" + unit + "</small></span>" +
       '<span class="sub">' + esc(sub) + "</span></button>";
   }
@@ -1699,6 +1772,9 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
       (kind === "watch" ? "부합 확률 " + fmt2(num(SET.threshold, .6)) + " 이상 — 일일 알림 대상" :
        kind === "review" ? "부합 확률 " + fmt2(num(SET.review_floor, .4)) + " ~ " + fmt2(num(SET.threshold, .6) - .01) + " — 담당자 판단 필요" :
        "수집분 전체. 규칙 필터(제외 국가·키워드) 적용 결과 포함") + "</p></div>";
+
+    /* 대시보드 칩에서 넘어온 빠른 필터 배지 */
+    if(kind === "all") h += quickBarHTML();
 
     /* 2차 협업 — 검토 상태별 필터 (미검토 건만 모아보기) */
     h += reviewFilterHTML(base);
@@ -1728,6 +1804,9 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
   }
   function bindList(){
     bindRows();
+    Array.prototype.forEach.call(elView.querySelectorAll("[data-qclear]"), function(b){
+      b.addEventListener("click", function(){ clearQuick(); });
+    });
     Array.prototype.forEach.call(elView.querySelectorAll("#fReview [data-rv]"), function(b){
       b.addEventListener("click", function(){
         FILTER.review = b.getAttribute("data-rv") || "";
@@ -1787,6 +1866,7 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
       if(ok && FILTER.source && el.getAttribute("data-source") !== FILTER.source) ok = false;
       if(ok && FILTER.status && el.getAttribute("data-status") !== FILTER.status) ok = false;
       if(ok && FILTER.review && el.getAttribute("data-review") !== FILTER.review) ok = false;
+      if(ok && VIEW === "all" && QUICK && !matchQuick(byId(el.getAttribute("data-id")), QUICK)) ok = false;
       if(ok && q && (el.getAttribute("data-q") || "").indexOf(q) < 0) ok = false;
       el.hidden = !ok;
       if(ok) n++;
@@ -2047,7 +2127,10 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
   function bindDetail(t){
     var rule = ruleInfo(t);
     var ruleNote = rule ? "[" + rule.title + "] " + rule.detail + " — 아래 내용은 규칙 적용 전 원문 기준 문구입니다.\n\n" : "";
-    document.getElementById("backBtn").addEventListener("click", function(){ go(t.round ? (bucketOf(t) === "watch" ? "watch" : bucketOf(t) === "review" ? "review" : "all") : "all"); });
+    document.getElementById("backBtn").addEventListener("click", function(){
+      var to = t.round ? (bucketOf(t) === "watch" ? "watch" : bucketOf(t) === "review" ? "review" : "all") : "all";
+      go(to, to === "all");   /* 전체 공고로 돌아갈 때는 빠른 필터 유지 */
+    });
     document.getElementById("copyDraft").addEventListener("click", function(){
       copyText(ruleNote + t.title + " — 수행 가능성 검토 초안\n\n" + tenderText(t.draft, t), "검토 초안을 복사했어요");
     });
@@ -2887,7 +2970,10 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     if(VIEW === "dash"){
       elView.innerHTML = dashHTML();
       bindRows();
-      Array.prototype.forEach.call(elView.querySelectorAll("[data-go]"), function(b){
+      Array.prototype.forEach.call(elView.querySelectorAll("[data-quick]"), function(b){
+        b.addEventListener("click", function(){ goQuick(b.getAttribute("data-quick")); });
+      });
+      Array.prototype.forEach.call(elView.querySelectorAll("[data-go]:not([data-quick])"), function(b){
         b.addEventListener("click", function(){ go(b.getAttribute("data-go")); });
       });
       Array.prototype.forEach.call(elView.querySelectorAll("[data-json]"), function(b){
