@@ -1,0 +1,54 @@
+name: daily-crawl
+
+# 평일 07:30 KST(UTC 22:30, 일~목) 자동 수집 — OCIS 포털·EBRD ECEPP
+#  1) 현재 index.html 시드를 스냅샷으로 추출 → 2) 크롤러 2종 + collect.py →
+#  3) index.html·robots.txt·collect_log.json 재빌드 → 4) 변경분이 있을 때만 커밋·푸시.
+# 메일·PDF 발송은 Pickle 08:00 스케줄이 담당한다. 비밀값·개인정보·사내 비공개 정보는 두지 않는다.
+on:
+  schedule:
+    - cron: '30 22 * * 0-4'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-crawl
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Asia/Seoul
+      DATA_DIR: ${{ github.workspace }}/.crawl-data
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (stdlib only)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Extract current seed from index.html
+        run: python3 pipeline/build_gh_pages.py --extract-seed --site-root . --data-dir "$DATA_DIR"
+
+      - name: Run crawlers (OCIS portal -> EBRD ECEPP) and collect.py
+        run: python3 pipeline/run_crawlers.py --days 7 --data-dir "$DATA_DIR" --status-dir "$DATA_DIR" --no-dashboard-log
+
+      - name: Rebuild index.html, robots.txt, collect_log.json
+        run: python3 pipeline/build_gh_pages.py --repo-mode --site-root . --data-dir "$DATA_DIR"
+
+      - name: Commit and push only when changed
+        run: |
+          git config user.name "kps-ai-curation-bot"
+          git config user.email "kps-ai-curation-bot@users.noreply.github.com"
+          git add index.html robots.txt collect_log.json
+          if git diff --cached --quiet; then
+            echo "변경 없음 - 커밋·푸시 생략"
+          else
+            git commit -m "chore: daily crawl $(date '+%Y-%m-%d') - OCIS portal / EBRD ECEPP"
+            git push
+          fi
