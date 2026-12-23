@@ -460,6 +460,30 @@
   table.src .nm{font-weight:700;font-size:12px}
   table.src .t{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink2);white-space:nowrap}
   table.src .n{font-family:'JetBrains Mono',monospace;font-weight:700;text-align:right;white-space:nowrap}
+  table.src .s-badges{display:inline}
+  table.src .s-badges .btn{margin-left:6px}
+  /* 모바일(≤680px): 수집원 표를 카드형으로 펼쳐 상태 뱃지·설명이 오른쪽에서 잘리지 않게 한다(데스크톱 표는 그대로) */
+  @media (max-width:680px){
+    .src-wrap{overflow-x:visible !important}
+    table.src{display:block;min-width:0}
+    table.src thead{display:none}
+    table.src tbody{display:block}
+    table.src tr{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:3px;
+      padding:11px 2px;border-bottom:1px solid var(--line2)}
+    table.src tr:last-child{border-bottom:0}
+    table.src td{display:contents}
+    table.src .nm{order:1;flex:1 1 auto;min-width:0;font-size:12.5px}
+    table.src .s-badges{order:2;display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;margin-left:auto}
+    table.src .s-badges .btn{margin-left:0}
+    table.src .s-full{order:3;flex:1 0 100%;margin-top:0;font-size:11px}
+    table.src .s-meta{order:4;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;
+      color:var(--ink2);text-align:left;white-space:nowrap}
+    table.src td.s-raw .s-meta,table.src td.s-kept .s-meta{font-weight:700;color:var(--ink)}
+    table.src .s-meta::before{content:attr(data-lbl);margin-right:4px;
+      font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+      font-size:10.5px;font-weight:600;color:var(--ink3)}
+    table.src .s-note{order:5;flex:1 0 100%;margin-top:2px;font-size:11px}
+  }
   .badge{display:inline-block;font-size:10.5px;font-weight:700;border-radius:5px;padding:2px 7px;white-space:nowrap}
   .badge.ok{background:var(--teal-bg);color:var(--teal)}
   .badge.warn{background:var(--orange-bg);color:var(--orange)}
@@ -2774,13 +2798,13 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
         (unlinkedN ? '<span class="warn">미연동 <b>' + unlinkedN + '곳</b></span>' : '') +
         (lg.pipeline_label ? '<span class="muted">' + esc(lg.pipeline_label) + '</span>' : '') +
       '</div>' +
-      '<div style="overflow-x:auto"><table class="src"><thead><tr><th>정보원</th><th>최근 반영</th><th class="n">원본</th><th class="n">반영</th><th>상태</th></tr></thead><tbody>' +
+      '<div class="src-wrap" style="overflow-x:auto"><table class="src"><thead><tr><th>정보원</th><th>최근 반영</th><th class="n">원본</th><th class="n">반영</th><th>상태</th></tr></thead><tbody>' +
       allSrc.map(function(s){
         var nmHtml = s.url
           ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer" class="nm" style="text-decoration:underline;text-underline-offset:3px">' + esc(s.name) + ' ↗</a>'
           : '<span class="nm">' + esc(s.name) + '</span>';
         var delBtn = s.custom
-          ? ' <button type="button" class="btn sm" style="margin-left:6px;padding:2px 7px;font-size:11px" data-delsrc="' + s.cidx + '">삭제</button>'
+          ? '<button type="button" class="btn sm" style="padding:2px 7px;font-size:11px" data-delsrc="' + s.cidx + '">삭제</button>'
           : '';
         var linked = s.custom || (s.linked !== false && s.status !== "미연동");
         var stTxt = s.status || (s.custom ? "추가됨" : (linked ? "반영됨" : "미연동"));
@@ -2789,12 +2813,12 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
         var rawTxt = (s.raw === null || s.raw === undefined) ? "—" : String(s.raw);
         var keptVal = (s.kept === null || s.kept === undefined) ? (s.new || 0) : s.kept;
         var noteTxt = (s.linked === false && s.error) ? s.error : (s.note || s.error || "");
-        return "<tr><td>" + nmHtml + '<div class="src-note">' + esc(s.full) + "</div></td>" +
-          '<td class="t">' + esc(lastTxt) + "</td>" +
-          '<td class="n">' + esc(rawTxt) + "</td>" +
-          '<td class="n">' + esc(String(keptVal)) + "</td>" +
-          '<td><span class="badge ' + stCls + '">' + esc(stTxt) + '</span>' + delBtn +
-          '<div class="src-note">' + esc(noteTxt) + "</div></td></tr>";
+        return '<tr><td class="s-src">' + nmHtml + '<div class="src-note s-full">' + esc(s.full) + '</div></td>' +
+          '<td class="t s-last"><span class="s-meta" data-lbl="최근 반영">' + esc(lastTxt) + '</span></td>' +
+          '<td class="n s-raw"><span class="s-meta" data-lbl="원본">' + esc(rawTxt) + '</span></td>' +
+          '<td class="n s-kept"><span class="s-meta" data-lbl="반영">' + esc(String(keptVal)) + '</span></td>' +
+          '<td class="s-status"><span class="s-badges"><span class="badge ' + stCls + '">' + esc(stTxt) + '</span>' + delBtn + '</span>' +
+          '<div class="src-note s-note">' + esc(noteTxt) + '</div></td></tr>';
       }).join("") + "</tbody></table></div>" +
       '<div class="kw-grp" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">' +
         '<div class="kl">새 입찰 사이트 추가 <span class="tiny">추가·삭제 시 공용 DB에 즉시 저장됩니다</span></div>' +
