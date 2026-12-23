@@ -53,6 +53,12 @@ GitHub Pages에는 Flask 백엔드(`/api/load`, `/api/feedback`, `/api/settings`
 
 이 저장소는 공개입니다. 빌드 단계에서 **수신자 이메일 목록과 사내 조직명은 공개 페이지에 넣지 않습니다**(수신자 목록은 공용 DB에서만 읽습니다). 공고에 대한 내부 판단(수행 가능성·라이선스 검토)은 공고 원문과 함께 공개 화면에 표시되므로, 개인정보나 대외비 성격의 내용은 공고 데이터에 넣지 않습니다.
 
+## 자동 수집 (GitHub Actions)
+
+- `.github/workflows/daily-crawl.yml` — 평일 **07:30 KST**(UTC `30 22 * * 0-4`, 일~목 22:30) 자동 실행 + 수동 실행(`workflow_dispatch`).
+- 흐름: `pipeline/fetch_ocis_mdb.py`(OCIS 포털 MDB API, 최근 7일·키워드 소수 쿼리) → `pipeline/fetch_ebrd_ecepp.py`(EBRD ECEPP 공고 테이블 1회 요청) → `pipeline/collect.py`(ID·URL·제목 중복 제거, 제외 국가 규칙) → `pipeline/build_gh_pages.py`로 `index.html`·`robots.txt`·`collect_log.json` 재빌드.
+- 변경분이 있을 때만 봇 이름으로 커밋·푸시합니다. Python 3.11 표준 라이브러리만 사용하며 비밀값·개인정보는 넣지 않습니다(메일·PDF 발송은 별도 일일 스케줄 담당).
+
 ## 남은 과제 (다음 단계)
 
 - **로그인(Firebase Authentication)**: 공용 DB 읽기를 구성원으로 제한하고 판정 작성자를 기록. 도입 전까지는 링크를 아는 사람이 읽을 수 있습니다.
