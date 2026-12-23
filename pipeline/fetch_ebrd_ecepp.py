@@ -35,7 +35,7 @@ SOURCE_NAME = "EBRD ECEPP"
 GENERATOR = "fetch_ebrd_ecepp.py"
 SEARCH_URL = "https://ecepp.ebrd.com/delta/noticeSearch.html?locale=en"
 NOTICE_URL = "https://ecepp.ebrd.com/delta/viewNotice.html?displayNoticeId=%s"
-TIMEOUT = 90
+TIMEOUT = 30
 
 INCLUDE_RE = re.compile(
     r"thermal|power\s*(?:plant|station|generation)|turbine|boiler|district\s*heating|\bDH\b|"

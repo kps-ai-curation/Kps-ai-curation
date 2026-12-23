@@ -42,7 +42,7 @@ LATEST_PAGES = 2        # 최신 등록순 상위 2페이지
 PAGE_LIMIT = 50
 KEYWORD_LIMIT = 30
 REQUEST_DELAY = 1.5     # 요청 간 1~2초
-TIMEOUT = 25
+TIMEOUT = 10
 
 INCLUDE_RE = re.compile(
     r"power\s*(?:plant|station|generation)|thermal|turbine|boiler|\bO&M\b|"
