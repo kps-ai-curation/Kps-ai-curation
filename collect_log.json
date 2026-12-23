@@ -1,16 +1,16 @@
 {
- "generated_at": "2026-12-23 15:59:34",
- "run_at": "2026-12-23 15:56:23",
- "last_run_at": "2026-12-23 15:56:23",
+ "generated_at": "2026-12-23 16:06:40",
+ "run_at": "2026-12-23 15:31:18",
+ "last_run_at": "2026-12-23 15:31:18",
  "dataset_label": "2026.12.23 수집분",
- "status": "부분 성공",
+ "status": "성공",
  "pipeline": "daily-web-curation+auto-crawler",
  "pipeline_label": "평일 아침 웹 검색·원문 대조 + 자동 크롤러 2종(OCIS 포털·EBRD ECEPP)",
- "raw_count": 4211,
- "filtered_count": 3,
+ "raw_count": 4413,
+ "filtered_count": 4,
  "kept_count": 38,
  "unlinked_count": 5,
- "error": "OCIS 포털: (최신등록) 호출 실패: <urlopen error timed out> | (최신등록) 호출 실패: <urlopen error timed out> | 키워드:power plant 호출 실패: <urlopen error timed out> | 키워드:thermal 호출 실패: <urlopen error timed out> | 키워드:turbine 호출 실패: <urlopen error timed out> | 키워드:boiler 호출 실패: <urlopen error timed out> | 키워드:O&M 호출 실패: <urlopen e",
+ "error": "",
  "sources": {
   "외교부": {
    "linked": true,
@@ -86,12 +86,12 @@
   },
   "OCIS 포털": {
    "linked": true,
-   "status": "자동 연동(오류)",
-   "run_at": "2026-12-23 15:56:23",
-   "last_run_at": "2026-12-23 15:56:23",
-   "raw_count": 0,
-   "kept_count": 0,
-   "error": "(최신등록) 호출 실패: <urlopen error timed out> | (최신등록) 호출 실패: <urlopen error timed out> | 키워드:power plant 호출 실패: <urlopen error timed out> | 키워드:thermal 호출 실패: <urlopen error timed out> | 키워드:turbine 호출 실패: <urlopen error timed out> | 키워드:boiler 호출 실패: <urlopen error timed out> | 키워드:O&M 호출 실패: <urlopen e"
+   "status": "자동 연동(정상)",
+   "run_at": "2026-12-23 15:31:18",
+   "last_run_at": "2026-12-23 15:31:18",
+   "raw_count": 202,
+   "kept_count": 1,
+   "error": ""
   },
   "EDCF": {
    "linked": false,
@@ -123,10 +123,10 @@
   "EBRD ECEPP": {
    "linked": true,
    "status": "자동 연동(정상)",
-   "run_at": "2026-12-23 15:59:31",
-   "last_run_at": "2026-12-23 15:59:31",
+   "run_at": "2026-12-23 15:31:39",
+   "last_run_at": "2026-12-23 15:31:39",
    "raw_count": 4211,
-   "kept_count": 0,
+   "kept_count": 3,
    "error": ""
   },
   "AIIB": {
@@ -151,31 +151,37 @@
  "crawler_sources": {
   "OCIS 포털": {
    "linked": true,
-   "status": "실패",
-   "run_at": "2026-12-23 15:56:23",
-   "last_run_at": "2026-12-23 15:56:23",
-   "raw_count": 0,
-   "filtered_count": 0,
-   "kept_count": 0,
-   "inbox_count": 0,
+   "status": "성공",
+   "run_at": "2026-12-23 15:31:18",
+   "last_run_at": "2026-12-23 15:31:18",
+   "raw_count": 202,
+   "filtered_count": 1,
+   "kept_count": 1,
+   "inbox_count": 1,
    "calls": 8,
-   "ids": [],
-   "error": "(최신등록) 호출 실패: <urlopen error timed out> | (최신등록) 호출 실패: <urlopen error timed out> | 키워드:power plant 호출 실패: <urlopen error timed out> | 키워드:thermal 호출 실패: <urlopen error timed out> | 키워드:turbine 호출 실패: <urlopen error timed out> | 키워드:boiler 호출 실패: <urlopen error timed out> | 키워드:O&M 호출 실패: <urlopen e",
-   "note": "OCIS MDB API 최근 7일 · 최신 2페이지 + 키워드 6종 8회 호출 · 원본 0건 → 필터 0건 → 신규 반영 0건"
+   "ids": [
+    "ocis-145513"
+   ],
+   "error": "",
+   "note": "OCIS MDB API 최근 7일 · 최신 2페이지 + 키워드 6종 8회 호출 · 원본 202건 → 필터 1건 → 신규 반영 1건"
   },
   "EBRD ECEPP": {
    "linked": true,
    "status": "성공",
-   "run_at": "2026-12-23 15:59:31",
-   "last_run_at": "2026-12-23 15:59:31",
+   "run_at": "2026-12-23 15:31:39",
+   "last_run_at": "2026-12-23 15:31:39",
    "raw_count": 4211,
    "filtered_count": 3,
-   "kept_count": 0,
-   "inbox_count": 0,
+   "kept_count": 3,
+   "inbox_count": 3,
    "calls": 1,
-   "ids": [],
+   "ids": [
+    "ebrd-48341033",
+    "ebrd-42827383",
+    "ebrd-46013018"
+   ],
    "error": "",
-   "note": "EBRD ECEPP 공고 테이블 1회 요청 파싱 · 전체 4211건(진행 중·키워드 필터) → 필터 3건 → 신규 반영 0건"
+   "note": "EBRD ECEPP 공고 테이블 1회 요청 파싱 · 전체 4211건(진행 중·키워드 필터) → 필터 3건 → 신규 반영 3건"
   }
  }
 }

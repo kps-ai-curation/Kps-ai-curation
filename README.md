@@ -28,6 +28,32 @@
 - **D-day는 저장된 문구가 아니라 화면을 그리는 시점의 날짜로 다시 계산**합니다(마감일만 데이터에 저장).
 - 설정의 **제외 국가·제외 키워드**에 걸린 공고는 목록에서 `제외`로 표시되고, 상세 화면에서는 요약·검토 초안보다 **앞에 '제외국가 규칙으로 제외됨' 배지**가 붙습니다. 초안 문구는 규칙 적용 전에 작성된 원문 기준이라 '수행 유망' 같은 표현이 남아 있을 수 있다는 안내도 함께 표시됩니다.
 
+### 1차 — 전일 대비 변동 · 점수 근거 · 원문/첨부 링크
+
+- **전일 대비 변동**: 빌드 시 이전 기준일 스냅샷(`meta.prev_snapshot.ids` · `meta.prev_deadlines`)과 비교해, 새로 들어온 공고에 **`NEW`** 배지, 마감일이 바뀐 공고에 **`마감 변경`** 배지(툴팁·보조 텍스트에 `이전 → 변경` 마감일)를 붙입니다.
+  - 상단 **오늘 확인할 것** 영역에 `오늘 신규 N건` · `D-3 이내 마감 N건` · `마감 변경 N건` 칩과 비교 기준일 스냅샷 시각을 표시합니다. (D-3 이내 마감은 접수 중·규칙 필터 제외 기준)
+  - 작업공간 빌드는 `.work/prev_snapshot.json` 상태로, Actions(`--extract-seed` → `--repo-mode`)는 직전 `index.html` 시드에서 뽑은 스냅샷으로 비교 기준을 유지·갱신합니다.
+- **점수 산정 근거**: 상세 카드 점수 아래에 공고문·근거 문장에서 실제 매칭된 발전원·역무 키워드, 용량 표기, 제외 규칙 해당 여부를 1~2줄로 표시합니다(지어낸 키워드 없이 본문 매칭 결과만).
+- **원문·첨부 링크**: `sourceUrl`/`link`가 있으면 `원문 공고 열기 ↗` 버튼이 활성화되고 없으면 비활성 안내를 표시합니다. 첨부파일은 실제 확인된 URL(`attachmentUrls` 등)이 있을 때만 링크를 만들고, 없으면 `확인된 첨부 없음`으로 정직하게 표기합니다(가짜 URL 생성 금지).
+
+### 2차 — Firebase 협업 검토 상태 · 한 줄 메모
+
+- 공고 상세 카드의 **검토 상태** 드롭다운(`미검토` / `검토 중` / `참여 검토` / `패스`) — 선택 즉시 저장됩니다.
+- `패스` · `참여 검토`를 고르면 **한 줄 메모(최대 200자)** · **작성자 이니셜/이름** · **수정 시각** 입력·표시·저장 영역이 열립니다.
+- `관심공고` · `검토 대상` · `전체 공고` 탭 상단의 **검토 상태별 필터**(전체 / 미검토 / 검토 중 / 참여 검토 / 패스)와 각 건수로 `미검토` 건만 모아볼 수 있습니다.
+- 저장 위치: 기존 `settings` · `feedback` 노드는 건드리지 않고 **별도 노드 `kps_curation_shared/reviews/{noticeId}`** 에 `{status, memo, by, at, updatedAt}` 로 저장합니다. 매일 08:00 자동 재빌드는 시드만 교체하므로 `reviews` 는 덮어쓰지 않습니다.
+- **필요한 Firebase 보안 규칙** (현재 `reviews` 노드 쓰기는 `Permission denied` — 아래를 추가해야 부서원 공유가 켜집니다):
+  ```json
+  {
+    "rules": {
+      "kps_curation_shared": {
+        "reviews": { ".read": true, ".write": true }
+      }
+    }
+  }
+  ```
+  규칙이 적용되기 전까지는 화면에 **`이 PC(브라우저)에만 저장됨 · 공용 DB 권한 거절(reviews 노드 쓰기 규칙 필요)`** 이라고 표시하고 `localStorage`(`kps_curation_reviews_v1`)에 캐시합니다.
+
 ## 서버 없이 동작하는 방식
 
 GitHub Pages에는 Flask 백엔드(`/api/load`, `/api/feedback`, `/api/settings`)가 없으므로, 페이지가 자동으로 폴백합니다.
@@ -56,7 +82,8 @@ GitHub Pages에는 Flask 백엔드(`/api/load`, `/api/feedback`, `/api/settings`
 ## 자동 수집 (GitHub Actions)
 
 - `.github/workflows/daily-crawl.yml` — 평일 **07:30 KST**(UTC `30 22 * * 0-4`, 일~목 22:30) 자동 실행 + 수동 실행(`workflow_dispatch`).
-- 흐름: `pipeline/fetch_ocis_mdb.py`(OCIS 포털 MDB API, 최근 7일·키워드 소수 쿼리) → `pipeline/fetch_ebrd_ecepp.py`(EBRD ECEPP 공고 테이블 1회 요청) → `pipeline/collect.py`(ID·URL·제목 중복 제거, 제외 국가 규칙) → `pipeline/build_gh_pages.py`로 `index.html`·`robots.txt`·`collect_log.json` 재빌드.
+- 흐름: `pipeline/run_crawlers.py --skip-ocis`(EBRD ECEPP 공고 테이블 1회 요청, 약 3초) → `pipeline/collect.py`(ID·URL·제목 중복 제거, 제외 국가 규칙) → `pipeline/build_gh_pages.py --repo-mode`로 `index.html`·`robots.txt`·`collect_log.json` 재빌드.
+- **OCIS 포털은 Actions에서 건너뜁니다(`--skip-ocis`)**: 해외(미국) GitHub Actions IP에서 요청 8회×2회가 모두 `<urlopen error timed out>`(3분 08초 소진) — 해외 IP 차단으로 추정됩니다. OCIS는 국내 IP로 도는 피클 07:45 사전 준비에서 전수 수집합니다(국내 실행 시 수집 성공 확인).
 - 변경분이 있을 때만 봇 이름으로 커밋·푸시합니다. Python 3.11 표준 라이브러리만 사용하며 비밀값·개인정보는 넣지 않습니다(메일·PDF 발송은 별도 일일 스케줄 담당).
 
 ## 남은 과제 (다음 단계)

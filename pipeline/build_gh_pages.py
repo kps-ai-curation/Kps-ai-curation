@@ -23,6 +23,84 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_DIR = os.path.join(ROOT, "mini-apps", "kps-ai-curation")
 OUT_DIR = os.path.join(ROOT, ".work", "gh-pages")
+PREV_STATE = os.path.join(ROOT, ".work", "prev_snapshot.json")
+APP_PREV_JSON = os.path.join(SRC_DIR, "prev_snapshot.json")
+
+
+# ---------------------------------------------------------------------------
+# 전일 대비 변동(1차) — 이전 기준일 스냅샷(ids·deadlines) 관리
+# ---------------------------------------------------------------------------
+def _snapshot_of(tenders, at="", label=""):
+    ids, deadlines = [], {}
+    for t in tenders or []:
+        tid = str(t.get("id") or "")
+        if not tid:
+            continue
+        ids.append(tid)
+        deadlines[tid] = t.get("deadline") or ""
+    return {"at": at or "", "label": label or "", "ids": ids, "deadlines": deadlines}
+
+
+def _snap_changed(a, b):
+    """두 스냅샷의 공고 ID 집합 또는 마감일이 다른지 비교한다."""
+    if not a or not b:
+        return True
+    if set(a.get("ids") or []) != set(b.get("ids") or []):
+        return True
+    da, db = a.get("deadlines") or {}, b.get("deadlines") or {}
+    for k in set(da) | set(db):
+        if (da.get(k) or "") != (db.get(k) or ""):
+            return True
+    return False
+
+
+def _prev_meta(baseline, on):
+    return {
+        "prev_snapshot": {"at": baseline.get("at", ""), "label": baseline.get("label", ""),
+                          "ids": list(baseline.get("ids") or [])},
+        "prev_deadlines": dict(baseline.get("deadlines") or {}),
+        "prev_on": on,
+    }
+
+
+def _workspace_prev(tenders, stamp, label):
+    """작업공간 빌드: .work/prev_snapshot.json 상태를 읽어 비교 기준 스냅샷을 정하고 갱신한다.
+
+    - 데이터(ID·마감일)가 이전 빌드와 달라졌으면 직전 빌드 스냅샷을 새 기준일 스냅샷으로 삼는다.
+    - 같은 날 같은 데이터로 다시 빌드하면(재빌드) 기존 기준을 그대로 유지한다.
+    - 날이 바뀌고 데이터 변화가 없으면 기준을 현재 데이터로 올려 신규 0건으로 표시한다.
+    """
+    cur = _snapshot_of(tenders, stamp, label)
+    today = datetime.datetime.now().strftime("%Y-%m-%d")
+    try:
+        with open(PREV_STATE, encoding="utf-8") as fh:
+            state = json.load(fh)
+    except (OSError, ValueError):
+        state = None
+    if isinstance(state, dict) and isinstance(state.get("current"), dict) and isinstance(state.get("baseline"), dict):
+        if _snap_changed(state["current"], cur):
+            baseline, on = state["current"], today
+        elif state.get("on") == today:
+            baseline, on = state["baseline"], today
+        else:
+            baseline, on = state["current"], today
+    else:
+        baseline, on = cur, today
+    try:
+        with open(PREV_STATE, "w", encoding="utf-8") as fh:
+            json.dump({"on": on, "baseline": baseline, "current": cur}, fh, ensure_ascii=False, indent=1)
+    except OSError:
+        pass
+    # 미니앱 백엔드(app.py)가 같은 기준 스냅샷을 읽도록 기록한다
+    app_prev = {"at": baseline.get("at", ""), "label": baseline.get("label", ""), "on": on,
+                "ids": list(baseline.get("ids") or []), "deadlines": dict(baseline.get("deadlines") or {})}
+    try:
+        with open(APP_PREV_JSON, "w", encoding="utf-8") as fh:
+            json.dump(app_prev, fh, ensure_ascii=False, indent=1)
+    except OSError:
+        pass
+    return _prev_meta(baseline, on)
+
 
 # 자동 크롤러(run_crawlers.py → collect.py)가 추가한 신규 공고(tenders_extra.json)를
 # 기준 데이터셋 뒤에 병합한다 — mini-app 백엔드(app.py)와 같은 규칙(필수값·id 중복 제외).
@@ -34,8 +112,10 @@ ROBOTS_TXT = "User-agent: *\nDisallow: /\n"
 # 공개 페이지(공개 저장소·GitHub Pages)에는 개인·내부 정보를 싣지 않는다.
 #  - 수신자 이메일: 공용 DB(Firebase kps_curation_shared/settings)에서만 읽는다
 #  - 사내 조직명: 공개 화면에서는 일반 표현으로 바꾼다
-# 공개 저장소 빌드에서는 시드가 이미 정제되어 있음(작업공간 빌드 단계에서 처리) — 여기서는 비워 둔다.
-PUBLIC_REDACT = {}
+PUBLIC_REDACT = {
+    "사내 발전정비기술센터": "사내 발전정비 기술",
+    "발전정비기술센터": "사내 발전정비 기술",
+}
 
 SEED_LINE_RE = re.compile(r"^window\.__STATIC_SEED__ = (.*);\s*$", re.M)
 
@@ -75,7 +155,7 @@ def _load_extra_tenders(base_ids, data_dir=None):
     return out
 
 
-def _build_workspace_inject():
+def _build_workspace_inject(prev=None):
     """작업공간(소스+data.py) 모드 — 미니앱 원본 index.html 에 시드·폴백을 주입할 문자열."""
     if SRC_DIR not in sys.path:
         sys.path.insert(0, SRC_DIR)
@@ -83,19 +163,22 @@ def _build_workspace_inject():
     extra = _load_extra_tenders({t["id"] for t in data.TENDERS})
     settings = dict(data.DEFAULT_SETTINGS)
     settings["recipients"] = ""
+    meta = {
+        "dataset_stamp": data.DATASET_STAMP,
+        "dataset_label": data.DATASET_LABEL,
+        "count": len(data.TENDERS) + len(extra),
+        "extra": len(extra),
+        "storage": "static-embed",
+        "collect_log": data.COLLECT_LOG,
+    }
+    if prev:
+        meta.update(prev)
     seed = {
         "tenders": list(data.TENDERS) + extra,
         "sources": data.SOURCES,
         "settings": settings,
         "weights": data.WEIGHTS,
-        "meta": {
-            "dataset_stamp": data.DATASET_STAMP,
-            "dataset_label": data.DATASET_LABEL,
-            "count": len(data.TENDERS) + len(extra),
-            "extra": len(extra),
-            "storage": "static-embed",
-            "collect_log": data.COLLECT_LOG,
-        },
+        "meta": meta,
     }
     seed_json = json.dumps(seed, ensure_ascii=False, separators=(",", ":"))
     for _from, _to in PUBLIC_REDACT.items():
@@ -115,6 +198,8 @@ FALLBACK_JS = r"""
   var SEED = window.__STATIC_SEED__ || {};
   var LS_FB  = "kps_curation_feedback_v1";
   var LS_SET = "kps_curation_settings_v1";
+  var LS_RV  = "kps_curation_reviews_v1";
+  var RV_STATUSES = ["미검토", "검토 중", "참여 검토", "패스"];
   var FB_BASE = "https://kps-ai-curation-default-rtdb.firebaseio.com/kps_curation_shared";
   var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
   var serverMode = null;   /* null=미확인, true=사내 API, false=로컬/Firebase */
@@ -151,6 +236,7 @@ FALLBACK_JS = r"""
       sources: SEED.sources || [],
       settings: settings,
       feedback: readLS(LS_FB) || {},
+      reviews: readLS(LS_RV) || {},
       weights: SEED.weights || {},
       meta: Object.assign({}, SEED.meta || {}, {storage: "localStorage"})
     };
@@ -172,6 +258,31 @@ FALLBACK_JS = r"""
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify(val)
     }).then(function(r){ return !!r.ok; }).catch(function(){ return false; });
+  }
+  /* 2차 협업 — reviews/{noticeId} 별도 노드. 권한 거절(401/403)과 기타 실패를 구분해 돌려준다 */
+  function fbSend(sub, val, method){
+    if(!nativeFetch) return Promise.resolve({ok: false, status: 0, error: "offline"});
+    var opt = {method: method || "PUT", headers: {"Content-Type": "application/json"}};
+    if(val !== undefined) opt.body = JSON.stringify(val);
+    return nativeFetch(FB_BASE + (sub || "") + ".json", opt).then(function(r){
+      var err = r.ok ? "" : ((r.status === 401 || r.status === 403) ? "permission_denied" : "shared_save_failed");
+      return {ok: !!r.ok, status: r.status, error: err};
+    }).catch(function(){ return {ok: false, status: 0, error: "firebase_unreachable"}; });
+  }
+  /* 로컬 캐시와 공용 DB 리뷰를 updatedAt 이 최신인 쪽으로 합친다 */
+  function mergeRv(local, remote){
+    var out = {};
+    Object.keys(local || {}).forEach(function(k){
+      out[k] = Object.assign({}, local[k], {storage: "local"});
+    });
+    Object.keys(remote || {}).forEach(function(k){
+      var r = remote[k];
+      if(!r || typeof r !== "object" || !r.status) return;
+      var l = out[k];
+      if(!l || (parseInt(r.updatedAt, 10) || 0) >= (parseInt(l.updatedAt, 10) || 0))
+        out[k] = Object.assign({}, r, {storage: "firebase-shared", error: ""});
+    });
+    return out;
   }
   /* 화면에서 온 설정을 형식·범위에 맞게 다듬는다 (값 검증은 화면 코드와 규칙 양쪽에 같은 기준으로) */
   function buildSettings(s, base){
@@ -231,9 +342,60 @@ FALLBACK_JS = r"""
             d.feedback = remote.feedback;
             writeLS(LS_FB, d.feedback);
           }
+          d.reviews = mergeRv(readLS(LS_RV) || {}, remote.reviews || {});
+          writeLS(LS_RV, d.reviews);
           d.meta = Object.assign({}, d.meta, {storage: "firebase-shared"});
         }
+        if(!d.reviews) d.reviews = readLS(LS_RV) || {};
         return reply(d);
+      });
+    }
+
+    if(/api\/reviews$/.test(path)){
+      var rvm = String((init && init.method) || "GET").toUpperCase();
+      if(rvm === "GET"){
+        return fbGet("/reviews").then(function(rem){
+          var cache0 = readLS(LS_RV) || {};
+          if(rem && typeof rem === "object"){
+            var merged = mergeRv(cache0, rem);
+            writeLS(LS_RV, merged);
+            return reply({ok: true, reviews: merged, storage: "firebase-shared"});
+          }
+          return reply({ok: true, reviews: cache0, storage: "localStorage"});
+        });
+      }
+      var rb = bodyOf(init);
+      var rtid = String(rb.tender_id || "").trim();
+      var rstatus = String(rb.status || "").trim();
+      var rvIds = (SEED.tenders || []).map(function(t){ return t.id; });
+      if(rvIds.indexOf(rtid) < 0 || RV_STATUSES.indexOf(rstatus) < 0)
+        return reply({ok: false, error: "bad_request"}, 400);
+      var rcache = readLS(LS_RV) || {};
+      if(rstatus === "미검토"){
+        delete rcache[rtid];
+        writeLS(LS_RV, rcache);
+        return fbSend("/reviews/" + encodeURIComponent(rtid), undefined, "DELETE").then(function(res){
+          return reply({ok: res.ok, review: null, storage: res.ok ? "firebase-shared" : "local", error: res.ok ? "" : res.error});
+        });
+      }
+      var ritem = {status: rstatus,
+                   memo: String(rb.memo || "").trim().slice(0, 200),
+                   by: String(rb.by || "").trim().slice(0, 20),
+                   at: String(rb.at || "").trim().slice(0, 20),
+                   updatedAt: parseInt(rb.updatedAt, 10) || Date.now()};
+      rcache[rtid] = Object.assign({}, ritem, {storage: "local", error: ""});
+      writeLS(LS_RV, rcache);
+      return fbSend("/reviews/" + encodeURIComponent(rtid), ritem, "PUT").then(function(res){
+        if(res.ok){
+          rcache[rtid] = Object.assign({}, ritem, {storage: "firebase-shared", error: ""});
+          writeLS(LS_RV, rcache);
+          return reply({ok: true, review: Object.assign({tender_id: rtid}, ritem), storage: "firebase-shared"});
+        }
+        rcache[rtid] = Object.assign({}, ritem, {storage: "local", error: res.error || "shared_save_failed"});
+        writeLS(LS_RV, rcache);
+        /* 공용 DB에 못 쓰면 조용히 성공이라고 답하지 않는다 — 화면은 '이 PC에만 저장됨'을 표시한다 */
+        return reply({ok: false, error: res.error || "shared_save_failed",
+                      review: Object.assign({tender_id: rtid}, ritem), storage: "local"});
       });
     }
 
@@ -289,7 +451,7 @@ FALLBACK_JS = r"""
   window.fetch = function(input, init){
     var url = typeof input === "string" ? input : (input && input.url) || "";
     var path = url.split("?")[0].split("#")[0];
-    var isApi = /(^|\/)api\/(load|feedback|settings)$/.test(path);
+    var isApi = /(^|\/)api\/(load|feedback|settings|reviews)$/.test(path);
     if(!isApi) return nativeFetch ? nativeFetch(input, init) : reply({ok: false}, 500);
     if(serverMode === false || !nativeFetch) return handleLocal(path, init) || reply({ok: false}, 500);
     return nativeFetch(input, init).then(function(res){
@@ -373,10 +535,31 @@ def _repo_mode(site_root, data_dir):
     overall = crawler.get("status") if (csrc and crawler.get("status")) else "성공"
 
     prev_extra = int(meta.get("extra") or 0)
+    prev_stamp = meta.get("dataset_stamp") or ""
+    prev_label = meta.get("dataset_label") or ""
+    pre_snap = _snapshot_of(list(seed.get("tenders") or []), prev_stamp, prev_label)
     meta["count"] = len(tenders)
     meta["extra"] = prev_extra + len(extra)
     if extra and run_at:
         meta["dataset_stamp"] = run_at
+    cur_snap = _snapshot_of(tenders, meta.get("dataset_stamp") or prev_stamp, meta.get("dataset_label") or prev_label)
+
+    # 전일 대비 변동(1차): 이번 실행에서 데이터가 바뀌었으면 직전 데이터를 새 비교 기준으로 삼는다.
+    # (같은 날 재실행으로 변화가 없으면 기존 기준 유지, 날이 바뀌었으면 현재 기준으로 올림)
+    ex_ps = meta.get("prev_snapshot") if isinstance(meta.get("prev_snapshot"), dict) else None
+    ex_dl = meta.get("prev_deadlines") if isinstance(meta.get("prev_deadlines"), dict) else {}
+    ex_base = None
+    if ex_ps and isinstance(ex_ps.get("ids"), list):
+        ex_base = {"at": ex_ps.get("at", ""), "label": ex_ps.get("label", ""),
+                   "ids": list(ex_ps.get("ids")), "deadlines": dict(ex_dl or {})}
+    run_day = str(run_at or "")[:10] or datetime.datetime.now().strftime("%Y-%m-%d")
+    if _snap_changed(pre_snap, cur_snap):
+        baseline, prev_on = pre_snap, run_day
+    elif ex_base and meta.get("prev_on") == run_day:
+        baseline, prev_on = ex_base, run_day
+    else:
+        baseline, prev_on = pre_snap, run_day
+    meta.update(_prev_meta(baseline, prev_on))
     prev_log = meta.get("collect_log") or {}
     collect_log = {
         "run_at": run_at,
@@ -452,10 +635,12 @@ def main(argv=None):
         _repo_mode(os.path.abspath(args.site_root), os.path.abspath(args.data_dir))
         return 0
 
-    inject = _build_workspace_inject()
     if SRC_DIR not in sys.path:
         sys.path.insert(0, SRC_DIR)
     import data  # noqa: E402
+    _extra = _load_extra_tenders({t["id"] for t in data.TENDERS})
+    inject = _build_workspace_inject(_workspace_prev(
+        list(data.TENDERS) + _extra, data.DATASET_STAMP, data.DATASET_LABEL))
 
     src = os.path.join(SRC_DIR, "index.html")
     with open(src, encoding="utf-8") as fh:
