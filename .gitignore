@@ -1,0 +1,4 @@
+.env
+.env.*
+.crawl-data/
+__pycache__/

@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""자동 크롤러 통합 실행 — fetch_ocis_mdb.py → fetch_ebrd_ecepp.py → collect.py.
+"""자동 크롤러 통합 실행 — OCIS·EBRD·AIIB·EDCF·ODA·UNGM·KOICA → collect.py.
 
 1) OCIS 포털 MDB API 수집 (최근 --days일, 기본 7일)
-2) EBRD ECEPP 공고 테이블 수집 (1회 요청)
-3) collect.py --run-daily — inbox/*.json → 중복( ID·URL·제목 )·제외 국가 규칙 적용 → tenders_extra.json
-4) 수집원별 실행 결과(raw_count·filtered_count·kept_count·status·last_run_at·error)를
+2) EBRD ECEPP · AIIB · EDCF · ODA · UNGM 수집
+3) KOICA — 공공데이터포털 조달 정보조회 API (KOICA_API_KEY 환경변수/로컬 .env 가 있을 때만 실행, 없으면 건너뜀)
+4) collect.py --run-daily — inbox/*.json → 중복( ID·URL·제목 )·제외 국가 규칙 적용 → tenders_extra.json
+5) 수집원별 실행 결과(raw_count·filtered_count·kept_count·status·last_run_at·error)를
    - <status-dir>/crawler_status.json  과  crawler_status.py  (data.py 가 읽어 대시보드에 표시)
    - <data-dir>/logs/collect_log.json
    - <workspace>/.work/collect_log.json  (있을 때)
@@ -82,6 +83,10 @@ def _crawler_entry(res, collect_src, days):
     elif src == "UNGM":
         note = ("UNGM 공개검색 POST %s회(Title 키워드 5종, IsActive) · 전체 %s건(활성·발전 키워드 필터) → 필터 %s건 → 신규 반영 %s건"
                 % (calls, raw_n, filtered_n, kept_n))
+    elif src == "KOICA":
+        note = ("KOICA 조달 API(%s년) · 입찰정보 %s건 + 연간 발주계획 %s건 = 원본 %s건(호출 %s회) → 필터 %s건 → 신규 반영 %s건"
+                % ((res or {}).get("year") or "", (res or {}).get("bid_count", 0), (res or {}).get("plan_count", 0),
+                   raw_n, calls, filtered_n, kept_n))
     else:
         note = "자동 크롤러 실행 결과"
     return {
@@ -121,7 +126,7 @@ def _write_status_py(path, data):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="KPS AI 큐레이션 자동 크롤러 통합 실행 (OCIS 포털 → EBRD ECEPP → collect.py)")
+    ap = argparse.ArgumentParser(description="KPS AI 큐레이션 자동 크롤러 통합 실행 (OCIS 포털 → EBRD ECEPP → AIIB·EDCF·ODA·UNGM·KOICA → collect.py)")
     ap.add_argument("--days", type=int, default=7, help="최근 며칠 등록·게시분까지 수집 (기본 7)")
     ap.add_argument("--data-dir", default=os.environ.get("DATA_DIR") or os.path.join(HERE, "data"))
     ap.add_argument("--status-dir", default=HERE, help="crawler_status.json/.py 기록 위치 (기본 스크립트 폴더)")
@@ -135,6 +140,7 @@ def main(argv=None):
     ap.add_argument("--skip-edcf", action="store_true")
     ap.add_argument("--skip-oda", action="store_true")
     ap.add_argument("--skip-ungm", action="store_true")
+    ap.add_argument("--skip-koica", action="store_true")
     ap.add_argument("--no-collect", action="store_true", help="수집만 하고 collect.py 는 호출하지 않음")
     args = ap.parse_args(argv)
 
@@ -173,6 +179,21 @@ def main(argv=None):
             log("%s 건너뜀 (--skip-%s)" % (_label, _script[6:-3]))
             continue
         jobs.append((_label, [sys.executable, os.path.join(HERE, _script), "--days", str(args.days)]))
+    # KOICA — 공공데이터포털 공식 API. 인증키는 환경변수 KOICA_API_KEY 또는 로컬 .env 로만 읽는다(코드·공개 저장소에 키 없음).
+    #  키가 없는 환경(공개 GitHub Actions 등)에서는 안전하게 건너뛴다.
+    if args.skip_koica:
+        log("KOICA 건너뜀 (--skip-koica)")
+    else:
+        try:
+            import fetch_koica as _fk
+            _koica_key = bool(_fk.load_api_key())
+        except Exception as exc:  # noqa: BLE001
+            _koica_key = False
+            log("KOICA 키 확인 실패(%s)" % exc)
+        if _koica_key:
+            jobs.append(("KOICA", [sys.executable, os.path.join(HERE, "fetch_koica.py"), "--days", str(args.days)]))
+        else:
+            log("KOICA 건너뜀 (KOICA_API_KEY 미설정 — 공개 Actions 등 키 없는 환경)")
     for label, cmd in jobs:
         log("실행: %s" % " ".join(os.path.basename(c) if c.endswith(".py") else c for c in cmd[1:]))
         try:
