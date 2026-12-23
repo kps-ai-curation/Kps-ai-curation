@@ -1,15 +1,15 @@
 {
- "generated_at": "2026-12-23 16:06:40",
- "run_at": "2026-12-23 15:31:18",
- "last_run_at": "2026-12-23 15:31:18",
+ "generated_at": "2026-12-23 17:13:30",
+ "run_at": "2026-12-23 17:12:41",
+ "last_run_at": "2026-12-23 17:12:41",
  "dataset_label": "2026.12.23 수집분",
  "status": "성공",
  "pipeline": "daily-web-curation+auto-crawler",
- "pipeline_label": "평일 아침 웹 검색·원문 대조 + 자동 크롤러 2종(OCIS 포털·EBRD ECEPP)",
- "raw_count": 4413,
- "filtered_count": 4,
- "kept_count": 38,
- "unlinked_count": 5,
+ "pipeline_label": "평일 아침 웹 검색·원문 대조 + 자동 크롤러 6종(OCIS 포털·EBRD ECEPP·AIIB·EDCF·ODA·UNGM)",
+ "raw_count": 5721,
+ "filtered_count": 6,
+ "kept_count": 40,
+ "unlinked_count": 1,
  "error": "",
  "sources": {
   "외교부": {
@@ -87,29 +87,29 @@
   "OCIS 포털": {
    "linked": true,
    "status": "자동 연동(정상)",
-   "run_at": "2026-12-23 15:31:18",
-   "last_run_at": "2026-12-23 15:31:18",
+   "run_at": "2026-12-23 17:12:41",
+   "last_run_at": "2026-12-23 17:12:41",
    "raw_count": 202,
-   "kept_count": 1,
+   "kept_count": 0,
    "error": ""
   },
   "EDCF": {
-   "linked": false,
-   "status": "미연동",
-   "run_at": "",
-   "last_run_at": "",
-   "raw_count": null,
+   "linked": true,
+   "status": "자동 연동(정상)",
+   "run_at": "2026-12-23 17:13:07",
+   "last_run_at": "2026-12-23 17:13:07",
+   "raw_count": 20,
    "kept_count": 0,
-   "error": "자동 수집기·API 미연동 (fetch 스크립트·실행 로그 없음)"
+   "error": ""
   },
   "ODA": {
-   "linked": false,
-   "status": "미연동",
-   "run_at": "",
-   "last_run_at": "",
-   "raw_count": null,
+   "linked": true,
+   "status": "자동 연동(정상)",
+   "run_at": "2026-12-23 17:13:11",
+   "last_run_at": "2026-12-23 17:13:11",
+   "raw_count": 10,
    "kept_count": 0,
-   "error": "자동 수집기·API 미연동 (fetch 스크립트·실행 로그 없음)"
+   "error": ""
   },
   "EU TED": {
    "linked": true,
@@ -123,65 +123,115 @@
   "EBRD ECEPP": {
    "linked": true,
    "status": "자동 연동(정상)",
-   "run_at": "2026-12-23 15:31:39",
-   "last_run_at": "2026-12-23 15:31:39",
-   "raw_count": 4211,
-   "kept_count": 3,
+   "run_at": "2026-12-23 17:13:02",
+   "last_run_at": "2026-12-23 17:13:02",
+   "raw_count": 4212,
+   "kept_count": 0,
    "error": ""
   },
   "AIIB": {
-   "linked": false,
-   "status": "미연동",
-   "run_at": "",
-   "last_run_at": "",
-   "raw_count": null,
+   "linked": true,
+   "status": "자동 연동(정상)",
+   "run_at": "2026-12-23 17:13:06",
+   "last_run_at": "2026-12-23 17:13:06",
+   "raw_count": 1257,
    "kept_count": 0,
-   "error": "자동 수집기·API 미연동 (fetch 스크립트·실행 로그 없음)"
+   "error": ""
   },
   "UNGM": {
-   "linked": false,
-   "status": "미연동",
-   "run_at": "",
-   "last_run_at": "",
-   "raw_count": null,
+   "linked": true,
+   "status": "자동 연동(정상)",
+   "run_at": "2026-12-23 17:13:14",
+   "last_run_at": "2026-12-23 17:13:14",
+   "raw_count": 20,
    "kept_count": 0,
-   "error": "자동 수집기·API 미연동 (fetch 스크립트·실행 로그 없음)"
+   "error": ""
   }
  },
  "crawler_sources": {
   "OCIS 포털": {
    "linked": true,
    "status": "성공",
-   "run_at": "2026-12-23 15:31:18",
-   "last_run_at": "2026-12-23 15:31:18",
+   "run_at": "2026-12-23 17:12:41",
+   "last_run_at": "2026-12-23 17:12:41",
    "raw_count": 202,
    "filtered_count": 1,
-   "kept_count": 1,
-   "inbox_count": 1,
+   "kept_count": 0,
+   "inbox_count": 0,
    "calls": 8,
-   "ids": [
-    "ocis-145513"
-   ],
+   "ids": [],
    "error": "",
-   "note": "OCIS MDB API 최근 7일 · 최신 2페이지 + 키워드 6종 8회 호출 · 원본 202건 → 필터 1건 → 신규 반영 1건"
+   "note": "OCIS MDB API 최근 7일 · 최신 2페이지 + 키워드 6종 8회 호출 · 원본 202건 → 필터 1건 → 신규 반영 0건"
   },
   "EBRD ECEPP": {
    "linked": true,
    "status": "성공",
-   "run_at": "2026-12-23 15:31:39",
-   "last_run_at": "2026-12-23 15:31:39",
-   "raw_count": 4211,
+   "run_at": "2026-12-23 17:13:02",
+   "last_run_at": "2026-12-23 17:13:02",
+   "raw_count": 4212,
    "filtered_count": 3,
-   "kept_count": 3,
-   "inbox_count": 3,
+   "kept_count": 0,
+   "inbox_count": 0,
    "calls": 1,
-   "ids": [
-    "ebrd-48341033",
-    "ebrd-42827383",
-    "ebrd-46013018"
-   ],
+   "ids": [],
    "error": "",
-   "note": "EBRD ECEPP 공고 테이블 1회 요청 파싱 · 전체 4211건(진행 중·키워드 필터) → 필터 3건 → 신규 반영 3건"
+   "note": "EBRD ECEPP 공고 테이블 1회 요청 파싱 · 전체 4212건(진행 중·키워드 필터) → 필터 3건 → 신규 반영 0건"
+  },
+  "AIIB": {
+   "linked": true,
+   "status": "성공",
+   "run_at": "2026-12-23 17:13:06",
+   "last_run_at": "2026-12-23 17:13:06",
+   "raw_count": 1257,
+   "filtered_count": 0,
+   "kept_count": 0,
+   "inbox_count": 0,
+   "calls": 1,
+   "ids": [],
+   "error": "",
+   "note": "AIIB ppo-data 1회 요청 파싱 · 전체 1257건(Energy·최근 7일·발전/수력/O&M 키워드 필터) → 필터 0건 → 신규 반영 0건"
+  },
+  "EDCF": {
+   "linked": true,
+   "status": "성공",
+   "run_at": "2026-12-23 17:13:07",
+   "last_run_at": "2026-12-23 17:13:07",
+   "raw_count": 20,
+   "filtered_count": 0,
+   "kept_count": 0,
+   "inbox_count": 0,
+   "calls": 2,
+   "ids": [],
+   "error": "",
+   "note": "EDCF 입찰공고 최신 2페이지 파싱 · 전체 20건(발전/전력/에너지/타당성 키워드 필터) → 필터 0건 → 신규 반영 0건"
+  },
+  "ODA": {
+   "linked": true,
+   "status": "성공",
+   "run_at": "2026-12-23 17:13:11",
+   "last_run_at": "2026-12-23 17:13:11",
+   "raw_count": 10,
+   "filtered_count": 0,
+   "kept_count": 0,
+   "inbox_count": 0,
+   "calls": 1,
+   "ids": [],
+   "error": "",
+   "note": "ODA 입찰정보 1페이지 파싱 · 전체 10건(진행 중·발전/전력/에너지/O&M/타당성 키워드 필터) → 필터 0건 → 신규 반영 0건"
+  },
+  "UNGM": {
+   "linked": true,
+   "status": "성공",
+   "run_at": "2026-12-23 17:13:14",
+   "last_run_at": "2026-12-23 17:13:14",
+   "raw_count": 20,
+   "filtered_count": 2,
+   "kept_count": 0,
+   "inbox_count": 0,
+   "calls": 6,
+   "ids": [],
+   "error": "",
+   "note": "UNGM 공개검색 POST 6회(Title 키워드 5종, IsActive) · 전체 20건(활성·발전 키워드 필터) → 필터 2건 → 신규 반영 0건"
   }
  }
 }

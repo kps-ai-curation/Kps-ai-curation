@@ -70,6 +70,18 @@ def _crawler_entry(res, collect_src, days):
     elif src == "EBRD ECEPP":
         note = ("EBRD ECEPP 공고 테이블 1회 요청 파싱 · 전체 %s건(진행 중·키워드 필터) → 필터 %s건 → 신규 반영 %s건"
                 % (raw_n, filtered_n, kept_n))
+    elif src == "AIIB":
+        note = ("AIIB ppo-data 1회 요청 파싱 · 전체 %s건(Energy·최근 %s일·발전/수력/O&M 키워드 필터) → 필터 %s건 → 신규 반영 %s건"
+                % (raw_n, days, filtered_n, kept_n))
+    elif src == "EDCF":
+        note = ("EDCF 입찰공고 최신 2페이지 파싱 · 전체 %s건(발전/전력/에너지/타당성 키워드 필터) → 필터 %s건 → 신규 반영 %s건"
+                % (raw_n, filtered_n, kept_n))
+    elif src == "ODA":
+        note = ("ODA 입찰정보 1페이지 파싱 · 전체 %s건(진행 중·발전/전력/에너지/O&M/타당성 키워드 필터) → 필터 %s건 → 신규 반영 %s건"
+                % (raw_n, filtered_n, kept_n))
+    elif src == "UNGM":
+        note = ("UNGM 공개검색 POST %s회(Title 키워드 5종, IsActive) · 전체 %s건(활성·발전 키워드 필터) → 필터 %s건 → 신규 반영 %s건"
+                % (calls, raw_n, filtered_n, kept_n))
     else:
         note = "자동 크롤러 실행 결과"
     return {
@@ -119,6 +131,10 @@ def main(argv=None):
     ap.add_argument("--mirror-dir", default="", help="tenders_extra.json 을 함께 복사할 데이터 폴더(선택)")
     ap.add_argument("--skip-ocis", action="store_true")
     ap.add_argument("--skip-ebrd", action="store_true")
+    ap.add_argument("--skip-aiib", action="store_true")
+    ap.add_argument("--skip-edcf", action="store_true")
+    ap.add_argument("--skip-oda", action="store_true")
+    ap.add_argument("--skip-ungm", action="store_true")
     ap.add_argument("--no-collect", action="store_true", help="수집만 하고 collect.py 는 호출하지 않음")
     args = ap.parse_args(argv)
 
@@ -149,6 +165,14 @@ def main(argv=None):
         jobs.append(("OCIS 포털", [sys.executable, os.path.join(HERE, "fetch_ocis_mdb.py"), "--days", str(args.days)]))
     if not args.skip_ebrd:
         jobs.append(("EBRD ECEPP", [sys.executable, os.path.join(HERE, "fetch_ebrd_ecepp.py"), "--days", str(args.days)]))
+    # 2단계 추가 4곳 — AIIB(해외 호스트) · EDCF/ODA(국내 호스트, 타임아웃 12s) · UNGM(해외 호스트, 키워드 5회)
+    #  실패해도 다음 수집원·collect.py 는 계속 진행한다(결과는 소스별 상태로 기록).
+    for _label, _script in (("AIIB", "fetch_aiib.py"), ("EDCF", "fetch_edcf.py"),
+                            ("ODA", "fetch_oda.py"), ("UNGM", "fetch_ungm.py")):
+        if getattr(args, "skip_" + _script[6:-3], False):
+            log("%s 건너뜀 (--skip-%s)" % (_label, _script[6:-3]))
+            continue
+        jobs.append((_label, [sys.executable, os.path.join(HERE, _script), "--days", str(args.days)]))
     for label, cmd in jobs:
         log("실행: %s" % " ".join(os.path.basename(c) if c.endswith(".py") else c for c in cmd[1:]))
         try:

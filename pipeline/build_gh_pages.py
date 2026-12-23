@@ -575,7 +575,7 @@ def _repo_mode(site_root, data_dir):
         "last_run_at": run_at,
         "status": overall,
         "pipeline": "daily-web-curation+auto-crawler" if csrc else prev_log.get("pipeline", "daily-web-curation"),
-        "pipeline_label": ("평일 아침 웹 검색·원문 대조 + 자동 크롤러 2종(OCIS 포털·EBRD ECEPP)" if csrc
+        "pipeline_label": ("평일 아침 웹 검색·원문 대조 + 자동 크롤러 6종(OCIS 포털·EBRD ECEPP·AIIB·EDCF·ODA·UNGM)" if csrc
                            else prev_log.get("pipeline_label", "")),
         "raw_count": raw_total,
         "filtered_count": filt_total,
