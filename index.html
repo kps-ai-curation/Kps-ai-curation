@@ -248,6 +248,13 @@
   .hero-big b{font-size:29px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;
     line-height:1;vertical-align:-3px;margin-right:1px}
   .hero-big b.hi{color:var(--orange)} .hero-big b.mid{color:var(--teal)}
+  /* 헤드라인 숫자 링크 — 기존 타이포 그대로, 누를 수 있다는 피드백만 */
+  .hero-big .hlink{appearance:none;-webkit-appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;
+    letter-spacing:inherit;line-height:inherit;color:inherit;display:inline;cursor:pointer;border-radius:5px;
+    text-align:inherit;-webkit-tap-highlight-color:transparent}
+  .hero-big .hlink:hover{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+  .hero-big .hlink:active{opacity:.65}
+  .hero-big .hlink:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
   .hero-d{font-size:11.5px;color:var(--ink3);margin-top:7px;line-height:1.5}
   .hero-go{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);border-radius:9px;
     padding:6px 10px;font-size:11.5px;font-weight:700;color:var(--ink2);white-space:nowrap}
@@ -1666,8 +1673,12 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     var h = '<section class="hero">';
     h += '<div class="hero-top"><div class="hero-l">' +
       '<div class="hero-k">오늘 확인할 것</div>' +
-      '<div class="hero-big"><b class="' + (c.watch ? "mid" : "") + '">' + c.watch + '</b>건 관심공고 · 이번 주 마감 <b class="' +
-        (due.length ? "hi" : "") + '">' + due.length + '</b>건</div>' +
+      '<div class="hero-big">' +
+        '<button class="hlink" type="button" data-go="watch" title="관심공고 탭으로 이동" aria-label="관심공고 ' + c.watch + '건 — 관심공고 탭에서 보기"><b class="' + (c.watch ? "mid" : "") + '">' + c.watch + '</b>건 관심공고</button>' +
+        ' · ' +
+        '<button class="hlink" type="button" data-quick="d7" title="전체 공고 — D-7 이내 마감만 보기" aria-label="이번 주 마감 ' + due.length + '건 — 전체 공고에서 D-7 이내 마감만 보기">이번 주 마감 <b class="' +
+        (due.length ? "hi" : "") + '">' + due.length + '</b>건</button>' +
+      '</div>' +
       '<div class="hero-d">' + esc(lbl) + " · " + SRC.length + "대 정보원 · 임계값 " + fmt2(num(SET.threshold, .6)) + '</div>' +
       '</div>' +
       '<button class="hero-go" data-go="watch" type="button">관심공고 보기 ›</button></div>' +
