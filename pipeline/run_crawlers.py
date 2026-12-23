@@ -138,7 +138,14 @@ def main(argv=None):
 
     results = []
     jobs = []
-    if not args.skip_ocis:
+    # OCIS 포털은 해외(미국) GitHub Actions IP 에서 요청 8회×2회가 모두 <urlopen error timed out>(3분 08초 소진)
+    # — 해외 IP 차단으로 추정된다. Actions(GITHUB_ACTIONS=true) 에서는 자동으로 건너뛰고 EBRD(약 3초)만 수집하며,
+    # OCIS 는 국내 IP 로 도는 피클 07:45 사전 준비에서 전수 수집한다. (--skip-ocis 로 수동 지정도 가능)
+    in_actions = str(os.environ.get("GITHUB_ACTIONS", "")).lower() == "true"
+    skip_ocis = args.skip_ocis or in_actions
+    if skip_ocis:
+        log("OCIS 포털 건너뜀%s" % (" (GitHub Actions 해외 IP 차단 대응 · --skip-ocis)" if in_actions else " (--skip-ocis)"))
+    if not skip_ocis:
         jobs.append(("OCIS 포털", [sys.executable, os.path.join(HERE, "fetch_ocis_mdb.py"), "--days", str(args.days)]))
     if not args.skip_ebrd:
         jobs.append(("EBRD ECEPP", [sys.executable, os.path.join(HERE, "fetch_ebrd_ecepp.py"), "--days", str(args.days)]))
