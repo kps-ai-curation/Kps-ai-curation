@@ -82,7 +82,7 @@ GitHub Pages에는 Flask 백엔드(`/api/load`, `/api/feedback`, `/api/settings`
 ## 자동 수집 (GitHub Actions)
 
 - `.github/workflows/daily-crawl.yml` — 평일 **07:30 KST**(UTC `30 22 * * 0-4`, 일~목 22:30) 자동 실행 + 수동 실행(`workflow_dispatch`).
-- 흐름: `pipeline/run_crawlers.py --skip-ocis`(EBRD ECEPP 공고 테이블 1회 요청, 약 3초) → `pipeline/collect.py`(ID·URL·제목 중복 제거, 제외 국가 규칙) → `pipeline/build_gh_pages.py --repo-mode`로 `index.html`·`robots.txt`·`collect_log.json` 재빌드.
+- 흐름: `pipeline/run_crawlers.py`(GitHub Actions에서는 `GITHUB_ACTIONS=true` 감지로 OCIS 자동 건너뜀·`--skip-ocis` 수동 지정도 가능 → EBRD ECEPP 공고 테이블 1회 요청, 약 3초) → `pipeline/collect.py`(ID·URL·제목 중복 제거, 제외 국가 규칙) → `pipeline/build_gh_pages.py --repo-mode`로 `index.html`·`robots.txt`·`collect_log.json` 재빌드.
 - **OCIS 포털은 Actions에서 건너뜁니다(`--skip-ocis`)**: 해외(미국) GitHub Actions IP에서 요청 8회×2회가 모두 `<urlopen error timed out>`(3분 08초 소진) — 해외 IP 차단으로 추정됩니다. OCIS는 국내 IP로 도는 피클 07:45 사전 준비에서 전수 수집합니다(국내 실행 시 수집 성공 확인).
 - 변경분이 있을 때만 봇 이름으로 커밋·푸시합니다. Python 3.11 표준 라이브러리만 사용하며 비밀값·개인정보는 넣지 않습니다(메일·PDF 발송은 별도 일일 스케줄 담당).
 
