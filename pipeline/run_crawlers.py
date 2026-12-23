@@ -97,9 +97,11 @@ def _write_json(path, data):
 
 
 def _write_status_py(path, data):
+    # JSON이 아닌 Python 리터럴로 씁니다(true/false/null → True/False/None) — data.py가 import 한다.
+    import pprint
     text = ("# -*- coding: utf-8 -*-\n"
             "\"\"\"자동 생성 파일 — run_crawlers.py 가 마지막 실행 결과를 기록한다 (직접 수정 금지).\"\"\"\n"
-            "CRAWLER_LOG = " + json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+            "CRAWLER_LOG = " + pprint.pformat(data, width=120, sort_dicts=False) + "\n")
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write(text)
