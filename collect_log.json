@@ -1,13 +1,13 @@
 {
- "generated_at": "2026-12-24 08:35:17",
- "run_at": "2026-12-24 08:33:40",
- "last_run_at": "2026-12-24 08:33:40",
+ "generated_at": "2026-12-24 11:51:33",
+ "run_at": "2026-12-24 11:51:11",
+ "last_run_at": "2026-12-24 11:51:11",
  "dataset_label": "2026.12.24 수집분",
  "status": "성공",
  "pipeline": "daily-web-curation+auto-crawler",
  "pipeline_label": "평일 아침 웹 검색·원문 대조 + 자동 크롤러 7종(OCIS 포털·EBRD ECEPP·AIIB·EDCF·ODA·UNGM·KOICA)",
- "raw_count": 6343,
- "filtered_count": 7,
+ "raw_count": 5520,
+ "filtered_count": 6,
  "kept_count": 40,
  "unlinked_count": 0,
  "error": "",
@@ -96,8 +96,8 @@
   "EDCF": {
    "linked": true,
    "status": "자동 연동(정상)",
-   "run_at": "2026-12-24 08:34:08",
-   "last_run_at": "2026-12-24 08:34:08",
+   "run_at": "2026-12-24 11:51:16",
+   "last_run_at": "2026-12-24 11:51:16",
    "raw_count": 20,
    "kept_count": 0,
    "error": ""
@@ -105,8 +105,8 @@
   "ODA": {
    "linked": true,
    "status": "자동 연동(정상)",
-   "run_at": "2026-12-24 08:34:13",
-   "last_run_at": "2026-12-24 08:34:13",
+   "run_at": "2026-12-24 11:51:20",
+   "last_run_at": "2026-12-24 11:51:20",
    "raw_count": 10,
    "kept_count": 0,
    "error": ""
@@ -123,8 +123,8 @@
   "EBRD ECEPP": {
    "linked": true,
    "status": "자동 연동(정상)",
-   "run_at": "2026-12-24 08:34:04",
-   "last_run_at": "2026-12-24 08:34:04",
+   "run_at": "2026-12-24 11:51:11",
+   "last_run_at": "2026-12-24 11:51:11",
    "raw_count": 4213,
    "kept_count": 0,
    "error": ""
@@ -132,8 +132,8 @@
   "AIIB": {
    "linked": true,
    "status": "자동 연동(정상)",
-   "run_at": "2026-12-24 08:34:06",
-   "last_run_at": "2026-12-24 08:34:06",
+   "run_at": "2026-12-24 11:51:14",
+   "last_run_at": "2026-12-24 11:51:14",
    "raw_count": 1257,
    "kept_count": 0,
    "error": ""
@@ -141,33 +141,19 @@
   "UNGM": {
    "linked": true,
    "status": "자동 연동(정상)",
-   "run_at": "2026-12-24 08:34:16",
-   "last_run_at": "2026-12-24 08:34:16",
+   "run_at": "2026-12-24 11:51:23",
+   "last_run_at": "2026-12-24 11:51:23",
    "raw_count": 20,
    "kept_count": 0,
    "error": ""
   }
  },
  "crawler_sources": {
-  "OCIS 포털": {
-   "linked": true,
-   "status": "성공",
-   "run_at": "2026-12-24 08:33:40",
-   "last_run_at": "2026-12-24 08:33:40",
-   "raw_count": 202,
-   "filtered_count": 1,
-   "kept_count": 0,
-   "inbox_count": 0,
-   "calls": 8,
-   "ids": [],
-   "error": "",
-   "note": "OCIS MDB API 최근 7일 · 최신 2페이지 + 키워드 6종 8회 호출 · 원본 202건 → 필터 1건 → 신규 반영 0건"
-  },
   "EBRD ECEPP": {
    "linked": true,
    "status": "성공",
-   "run_at": "2026-12-24 08:34:04",
-   "last_run_at": "2026-12-24 08:34:04",
+   "run_at": "2026-12-24 11:51:11",
+   "last_run_at": "2026-12-24 11:51:11",
    "raw_count": 4213,
    "filtered_count": 3,
    "kept_count": 0,
@@ -180,8 +166,8 @@
   "AIIB": {
    "linked": true,
    "status": "성공",
-   "run_at": "2026-12-24 08:34:06",
-   "last_run_at": "2026-12-24 08:34:06",
+   "run_at": "2026-12-24 11:51:14",
+   "last_run_at": "2026-12-24 11:51:14",
    "raw_count": 1257,
    "filtered_count": 0,
    "kept_count": 0,
@@ -194,8 +180,8 @@
   "EDCF": {
    "linked": true,
    "status": "성공",
-   "run_at": "2026-12-24 08:34:08",
-   "last_run_at": "2026-12-24 08:34:08",
+   "run_at": "2026-12-24 11:51:16",
+   "last_run_at": "2026-12-24 11:51:16",
    "raw_count": 20,
    "filtered_count": 0,
    "kept_count": 0,
@@ -208,8 +194,8 @@
   "ODA": {
    "linked": true,
    "status": "성공",
-   "run_at": "2026-12-24 08:34:13",
-   "last_run_at": "2026-12-24 08:34:13",
+   "run_at": "2026-12-24 11:51:20",
+   "last_run_at": "2026-12-24 11:51:20",
    "raw_count": 10,
    "filtered_count": 0,
    "kept_count": 0,
@@ -222,8 +208,8 @@
   "UNGM": {
    "linked": true,
    "status": "성공",
-   "run_at": "2026-12-24 08:34:16",
-   "last_run_at": "2026-12-24 08:34:16",
+   "run_at": "2026-12-24 11:51:23",
+   "last_run_at": "2026-12-24 11:51:23",
    "raw_count": 20,
    "filtered_count": 3,
    "kept_count": 0,
@@ -232,20 +218,6 @@
    "ids": [],
    "error": "",
    "note": "UNGM 공개검색 POST 6회(Title 키워드 5종, IsActive) · 전체 20건(활성·발전 키워드 필터) → 필터 3건 → 신규 반영 0건"
-  },
-  "KOICA": {
-   "linked": true,
-   "status": "성공",
-   "run_at": "2026-12-24 08:34:26",
-   "last_run_at": "2026-12-24 08:34:26",
-   "raw_count": 621,
-   "filtered_count": 0,
-   "kept_count": 0,
-   "inbox_count": 0,
-   "calls": 4,
-   "ids": [],
-   "error": "",
-   "note": "KOICA 조달 API(2026년) · 입찰정보 0건 + 연간 발주계획 621건 = 원본 621건(호출 4회) → 필터 0건 → 신규 반영 0건"
   }
  }
 }
