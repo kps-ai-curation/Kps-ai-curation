@@ -188,6 +188,7 @@ def _build_workspace_inject(prev=None):
         "settings": settings,
         "weights": data.WEIGHTS,
         "meta": meta,
+        "gonogo": getattr(data, "GONOGO", {}) or {},
     }
     seed_json = json.dumps(seed, ensure_ascii=False, separators=(",", ":"))
     for _from, _to in PUBLIC_REDACT.items():
@@ -247,7 +248,8 @@ FALLBACK_JS = r"""
       feedback: readLS(LS_FB) || {},
       reviews: readLS(LS_RV) || {},
       weights: SEED.weights || {},
-      meta: Object.assign({}, SEED.meta || {}, {storage: "localStorage"})
+      meta: Object.assign({}, SEED.meta || {}, {storage: "localStorage"}),
+      gonogo: SEED.gonogo || null
     };
   }
   function bodyOf(init){
