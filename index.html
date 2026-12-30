@@ -238,7 +238,7 @@
     color:var(--ink);resize:vertical;-webkit-user-select:text;user-select:text}
   .sheet .sheet-foot{display:flex;justify-content:flex-end;gap:6px}
 
-  /* ---------- 참가 자격 1차 검토 (히어로) ---------- */
+  /* ---------- 오늘 확인할 것 (히어로 — 이메일 양식의 3단 컬러 카드) ---------- */
   .hero{background:var(--sheen);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
     padding:16px 16px 13px;margin:0 0 12px;min-width:0}
   .hero-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -247,32 +247,43 @@
   .hero-go{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);border-radius:9px;
     padding:6px 10px;font-size:11.5px;font-weight:700;color:var(--ink2);white-space:nowrap;
     min-height:34px;display:inline-flex;align-items:center}
-  .hero-lead{font-size:11.5px;color:var(--ink2);margin:8px 0 0;line-height:1.65;word-break:keep-all}
-  .hero-lead b{color:var(--ink);font-weight:700}
-  .hero-rules-k{font-size:10.5px;font-weight:800;letter-spacing:.04em;color:var(--ink3);margin:8px 0 2px}
-  .hero-rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px;
-    font-size:11.5px;color:var(--ink2);line-height:1.6;word-break:keep-all}
-  .hero-rules .vk{font-weight:700}
-  .hero-rules .vk.go{color:#0f766e} .hero-rules .vk.cond{color:#b45309} .hero-rules .vk.nogo{color:#b91c1c}
+  .hero-big{font-size:14.5px;font-weight:700;color:var(--ink);line-height:1.35;letter-spacing:-.02em;margin-top:9px}
+  .hero-big b{font-size:29px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;
+    line-height:1;vertical-align:-3px;margin-right:1px}
+  .hero-big b.hi{color:var(--orange)} .hero-big b.mid{color:var(--teal)}
+  .hero-big .hlink{appearance:none;-webkit-appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;
+    letter-spacing:inherit;line-height:inherit;color:inherit;display:inline;cursor:pointer;border-radius:5px;
+    text-align:inherit;-webkit-tap-highlight-color:transparent}
+  .hero-big .hlink:hover{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+  .hero-big .hlink:active{opacity:.65}
+  .hero-big .hlink:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .hero-d{font-size:11.5px;color:var(--ink3);margin-top:5px;line-height:1.5}
   .vcards{display:grid;grid-template-columns:1fr;gap:6px;margin-top:11px}
   @media (min-width:760px){ .vcards{grid-template-columns:repeat(3,minmax(0,1fr))} }
-  .vcard{border:1px solid;border-radius:5px;padding:10px 12px;min-width:0}
-  .vcard .vt{font-size:12px;font-weight:700;line-height:1.4}
-  .vcard .vn{font-size:24px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;margin:1px 0 2px}
+  .vcard{display:block;width:100%;text-align:left;font-family:inherit;cursor:pointer;appearance:none;-webkit-appearance:none;
+    border:1px solid;border-radius:5px;padding:10px 12px;min-width:0;transition:transform .12s,box-shadow .15s}
+  .vcard:hover{box-shadow:0 3px 10px rgba(11,39,66,.18);transform:translateY(-1px)}
+  .vcard:active{transform:translateY(0)}
+  .vcard:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .vcard .vt{display:block;font-size:12px;font-weight:700;line-height:1.4}
+  .vcard .vn{display:block;font-size:24px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;margin:1px 0 2px}
   .vcard .vn small{font-size:13px;font-weight:700;margin-left:1px}
-  .vcard .vs{font-size:11px;color:#334155;line-height:1.6;word-break:keep-all}
-  .vcard.go{background:#ecfdf5;border-color:#059669}
-  .vcard.go .vt,.vcard.go .vn{color:#0f766e}
-  .vcard.cond{background:#fffbeb;border-color:#d97706}
-  .vcard.cond .vt,.vcard.cond .vn{color:#b45309}
-  .vcard.nogo{background:#fef2f2;border-color:#dc2626}
-  .vcard.nogo .vt,.vcard.nogo .vn{color:#991b1b}
+  .vcard .vs{display:block;font-size:11px;color:#334155;line-height:1.6;word-break:keep-all}
+  .vcard .vs b{font-weight:700}
+  .vcard .hd{font-variant-numeric:tabular-nums;font-weight:700;color:#475569;white-space:nowrap}
+  .vcard.new{background:#ecfdf5;border-color:#059669}
+  .vcard.new .vt,.vcard.new .vn{color:#0f766e}
+  .vcard.d3{background:#fffbeb;border-color:#d97706}
+  .vcard.d3 .vt,.vcard.d3 .vn{color:#b45309}
+  .vcard.chg{background:#eff6ff;border-color:#3b82f6}
+  .vcard.chg .vt,.vcard.chg .vn{color:#1d4ed8}
   @media (prefers-color-scheme: dark){
-    .hero-rules .vk.go{color:#5eead4} .hero-rules .vk.cond{color:#fbbf24} .hero-rules .vk.nogo{color:#fca5a5}
+    .hero-title{border-left-color:#fbbf24}
     .vcard .vs{color:#cbd5e1}
-    .vcard.go{background:#0c2a22;border-color:#1f8a63} .vcard.go .vt,.vcard.go .vn{color:#5eead4}
-    .vcard.cond{background:#2e220c;border-color:#a86a1b} .vcard.cond .vt,.vcard.cond .vn{color:#fbbf24}
-    .vcard.nogo{background:#331418;border-color:#a33a3a} .vcard.nogo .vt,.vcard.nogo .vn{color:#fca5a5}
+    .vcard .hd{color:#cbd5e1}
+    .vcard.new{background:#0c2a22;border-color:#1f8a63} .vcard.new .vt,.vcard.new .vn{color:#5eead4}
+    .vcard.d3{background:#2e220c;border-color:#a86a1b} .vcard.d3 .vt,.vcard.d3 .vn{color:#fbbf24}
+    .vcard.chg{background:#1c2550;border-color:#4f6bd8} .vcard.chg .vt,.vcard.chg .vn{color:#a9b8ff}
   }
   .hero-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
   .hero-foot .tiny{margin:0}
@@ -1686,108 +1697,51 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     }
     return '<b>' + esc(c) + '</b> ' + esc(title);
   }
-  /* ---------- 참가 자격 1차 검토 (Go / 조건부 / 제외) — 이메일과 같은 3단 컬러 카드 ---------- */
-  function pad2(n){ return (n < 10 ? "0" : "") + n; }
-  function dateKo(d){
-    var wd = ["일", "월", "화", "수", "목", "금", "토"][d.getDay()];
-    return d.getFullYear() + "." + pad2(d.getMonth() + 1) + "." + pad2(d.getDate()) + "(" + wd + ")";
-  }
-  function ggMeta(id){
-    var m = (GONOGO && GONOGO.items) || {};
-    return Object.prototype.hasOwnProperty.call(m, id) ? m[id] : null;
-  }
-  /* 접수 중 = open·notice 이면서 제외 국가가 아니고 마감이 오늘 이후(또는 미정) */
-  function ggOpenList(){
-    var out = [];
-    ST.forEach(function(t){
-      if(t.round !== "open" && t.round !== "notice") return;
-      if(rulesHit(t).country) return;
-      var d = dday(t);
-      if(t.deadline && d !== null && d < 0) return;
-      out.push(t);
-    });
-    out.sort(function(a, b){
-      var da = dday(a), db = dday(b);
-      if(da === null && db === null) return 0;
-      if(da === null) return 1;
-      if(db === null) return -1;
-      return da - db;
-    });
-    return out;
-  }
-  /* 판정: gonogo 데이터 우선, 없거나 바뀌었으면 규칙 기반 자동 분류(폴백) */
-  function ggVerdictOf(t){
-    var g = ggMeta(t.id);
-    if(g && g.verdict) return g.verdict;
-    var d = dday(t);
-    var pl = String(t.plant_type || ""), sc = String(t.scope || "") + " " + String(t.scope_label || "");
-    var inScope = /(석탄|가스복합|복합화력|열병합)/.test(pl) && /(O&M|OH|정비|점검|대수선|오버홀|overhaul)/i.test(sc);
-    if(!inScope) return "nogo";
-    if(d !== null && d <= 7) return "nogo";
-    if(d !== null && d < 14) return "cond";
-    return "go";
-  }
-  var GG_CSHORT = {"남아프리카공화국":"남아공","우즈베키스탄":"우즈벡","사우디아라비아":"사우디","아랍에미리트":"UAE","보스니아헤르체고비나":"보스니아"};
-  function ggName(t){
-    var g = ggMeta(t.id);
-    if(g && g.short) return g.short;
-    var c = GG_CSHORT[t.country] || String(t.country || "");
-    var w = String(t.title || "").replace(/[—–\-].*$/, "").trim().split(/\s+/).slice(0, 2).join(" ");
-    return (c + " " + w).trim();
-  }
+  /* 오늘 확인할 것 한눈에 — 이메일과 같은 3단 컬러 카드(오늘 신규 / D-3 이내 마감 / 마감 변경) */
   function heroHTML(){
-    var open = ggOpenList();
-    var groups = {go: [], cond: [], nogo: []};
-    open.forEach(function(t){ groups[ggVerdictOf(t)].push(t); });
-    var pipelines = ST.filter(function(t){
-      if(t.round !== "pipeline" && t.round !== "eoi") return false;
-      return !rulesHit(t).country;
-    });
-    var top3 = (GONOGO && GONOGO.top3) || [];
-
-    var goLine = groups.go.map(function(t){
+    var c = counts();
+    var chg = changeCounts();
+    var watching = sorted(ST.filter(function(t){ return bucketOf(t) === "watch"; }));
+    var due = sorted(ST.filter(function(t){
       var d = dday(t);
-      return (d !== null ? "D-" + d + " " : "") + ggName(t);
-    }).join(" · ");
-    var condTop = [], condRest = [];
-    groups.cond.forEach(function(t){
-      if(top3.indexOf(t.id) >= 0) condTop.push(ggName(t)); else condRest.push(ggName(t));
-    });
-    var condLine = (condTop.length && condRest.length)
-      ? "TOP 3 중 " + condTop.join("·") + " 포함 · " + condRest.join(" · ")
-      : groups.cond.map(ggName).join(" · ");
-    var soon = 0, other = 0;
-    groups.nogo.forEach(function(t){
-      var d = dday(t);
-      if(d !== null && d >= 0 && d <= 7) soon++; else other++;
-    });
+      return bucketOf(t) !== "excluded" && t.round === "open" && d !== null && d >= 0 && d <= 7;
+    })).sort(function(a, b){ return dday(a) - dday(b); });
+    var top = watching[0] || null;
+    var urgent = due[0] || null;
+    var lbl = String(META.dataset_label || "수집분");
+    if(lbl.indexOf("수집분") < 0) lbl += " 수집분";
 
-    var h = '<section class="hero" aria-label="참가 자격 1차 검토">';
-    h += '<div class="hero-top"><h2 class="hero-title">참가 자격 1차 검토</h2>' +
+    var topLine = top
+      ? heroTitleHTML(top) + (dday(top) !== null ? ' <span class="hd">(확률 ' + fmt2(scoreOf(top)) + ' · ' + esc(ddayText(top)) + ')</span>' : ' <span class="hd">(확률 ' + fmt2(scoreOf(top)) + ')</span>')
+      : "지금은 관심공고가 없어요 — 설정에서 임계값을 낮춰 보세요";
+    var urgentLine = urgent
+      ? heroTitleHTML(urgent) + ' <span class="hd">' + esc(ddayText(urgent)) + '</span>'
+      : "7일 안에 마감되는 접수 중 공고가 없어요";
+
+    var h = '<section class="hero" aria-label="오늘 확인할 것">';
+    h += '<div class="hero-top"><h2 class="hero-title">오늘 확인할 것</h2>' +
       '<button class="hero-go" data-go="watch" type="button">관심공고 보기 ›</button></div>';
-    h += '<p class="hero-lead">10분 안에 <b>할지 말지</b>를 거르는 1차 관문 점검입니다. · 기준일 ' +
-      esc(dateKo(todayD())) + ' · <b>접수 중 ' + open.length + '건</b> 기준(파이프라인 ' + pipelines.length + '건 별도)</p>';
-    h += '<div class="hero-rules-k">적용 규칙</div>';
-    h += '<ul class="hero-rules">' +
-      '<li>' + esc('1. 주력 범위(석탄·가스복합 O&M/OH) 일치') + '</li>' +
-      '<li>' + esc('2. 마감 D-14 이상 여유') + '</li>' +
-      '<li>' + esc('3. 확인된 결격 없음 → ') + '<b class="vk go">' + esc('추진 추천(Go)') + '</b></li>' +
-      '<li>' + esc('· 역무 일치 + 마감 D-14 미만 또는 현지 지사·라이선스·파트너 확인 필요 → ') + '<b class="vk cond">' + esc('조건부 검토') + '</b></li>' +
-      '<li>' + esc('· 마감 임박(D-0~D-7)·범위 밖·소규모·현지 장벽·기종 상이·타사 계약 → ') + '<b class="vk nogo">' + esc('제외 권장(No-Go)') + '</b></li>' +
-      '</ul>';
+    h += '<div class="hero-big">' +
+      '<button class="hlink" type="button" data-go="watch" title="관심공고 탭으로 이동" aria-label="관심공고 ' + c.watch + '건 — 관심공고 탭에서 보기"><b class="' + (c.watch ? "mid" : "") + '">' + c.watch + '</b>건 관심공고</button>' +
+      ' · ' +
+      '<button class="hlink" type="button" data-quick="d7" title="전체 공고 — D-7 이내 마감만 보기" aria-label="이번 주 마감 ' + due.length + '건 — 전체 공고에서 D-7 이내 마감만 보기">이번 주 마감 <b class="' + (due.length ? "hi" : "") + '">' + due.length + '</b>건</button>' +
+      '</div>';
+    h += '<div class="hero-d">' + esc(lbl) + " · " + SRC.length + "대 정보원 · 임계값 " + fmt2(num(SET.threshold, .6)) + '</div>';
+    if(prevInfo().has) h += '<div class="hero-d">비교 기준일 스냅샷 ' + esc(prevInfo().at || "이전") + '</div>';
+
     h += '<div class="vcards">';
-    h += '<div class="vcard go"><div class="vt">추진 추천(Go)</div>' +
-      '<div class="vn">' + groups.go.length + '<small>건</small></div>' +
-      '<div class="vs">지금 원문 입찰서 확보·제안 착수</div>' +
-      (goLine ? '<div class="vs">(' + esc(goLine) + ')</div>' : '') + '</div>';
-    h += '<div class="vcard cond"><div class="vt">조건부 검토</div>' +
-      '<div class="vn">' + groups.cond.length + '<small>건</small></div>' +
-      '<div class="vs">관문 확인 결과로 결정</div>' +
-      (condLine ? '<div class="vs">(' + esc(condLine) + ')</div>' : '') + '</div>';
-    h += '<div class="vcard nogo"><div class="vt">제외 권장(No-Go)</div>' +
-      '<div class="vn">' + groups.nogo.length + '<small>건</small></div>' +
-      '<div class="vs">마감 임박(D-0~D-7) ' + soon + '건</div>' +
-      '<div class="vs">범위 밖·소규모·현지 장벽·기종 상이 ' + other + '건</div></div>';
+    h += '<button class="vcard new" type="button" data-quick="new" title="이전 기준일 스냅샷 대비 새로 들어온 공고 — 클릭하면 전체 공고에서 모아 보기" aria-label="오늘 신규 ' + chg.isNew + '건 — 전체 공고에서 보기">' +
+      '<span class="vt">오늘 신규</span>' +
+      '<span class="vn">' + chg.isNew + '<small>건</small></span>' +
+      '<span class="vs">최우선 ' + topLine + '</span></button>';
+    h += '<button class="vcard d3" type="button" data-quick="d3" title="D-3 이내 마감(접수 중, 규칙 필터 제외 기준) — 클릭하면 전체 공고에서 모아 보기" aria-label="D-3 이내 마감 ' + chg.d3 + '건 — 전체 공고에서 보기">' +
+      '<span class="vt">D-3 이내 마감</span>' +
+      '<span class="vn">' + chg.d3 + '<small>건</small></span>' +
+      '<span class="vs">급한 마감 ' + urgentLine + '</span></button>';
+    h += '<button class="vcard chg" type="button" data-quick="chg" title="마감일이 바뀐 공고 — 클릭하면 전체 공고에서 모아 보기" aria-label="마감 변경 ' + chg.changed + '건 — 전체 공고에서 보기">' +
+      '<span class="vt">마감 변경</span>' +
+      '<span class="vn">' + chg.changed + '<small>건</small></span>' +
+      '<span class="vs">규칙 필터로 <b>' + c.excluded + '</b>건 빠졌고, <b>' + c.review + '</b>건은 담당자 판단 대기예요</span></button>';
     h += '</div>';
 
     h += '<div class="hero-foot">' +
