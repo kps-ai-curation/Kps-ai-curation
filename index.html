@@ -285,6 +285,23 @@
     .vcard.d3{background:#2e220c;border-color:#a86a1b} .vcard.d3 .vt,.vcard.d3 .vn{color:#fbbf24}
     .vcard.chg{background:#1c2550;border-color:#4f6bd8} .vcard.chg .vt,.vcard.chg .vn{color:#a9b8ff}
   }
+  /* 카드 전체 클릭(투명 버튼 오버레이)과 카드 안 링크(공고명·수치) 분리 */
+  .vcard{position:relative}
+  .vcard > .vhit{position:absolute;inset:0;z-index:0;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:inherit;
+    background:transparent;appearance:none;-webkit-appearance:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .vcard > .vhit:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .vcard > .vt,.vcard > .vn,.vcard > .vs{position:relative;z-index:1;pointer-events:none}
+  .vlink{display:inline;appearance:none;-webkit-appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;
+    letter-spacing:inherit;line-height:inherit;cursor:pointer;pointer-events:auto;text-align:left;border-radius:3px;
+    -webkit-tap-highlight-color:transparent;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:2px;
+    text-decoration-color:rgba(0,0,0,.22);transition:text-decoration-color .12s}
+  .vlink:hover{text-decoration-color:currentColor}
+  .vlink:active{opacity:.65}
+  .vlink:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .vlink .vl-arw{display:inline-block;margin-left:2px;font-weight:800;opacity:.6;transition:transform .12s,opacity .12s}
+  .vlink:hover .vl-arw{opacity:1;transform:translateX(2px)}
+  .vlink b{font-weight:800}
+  @media (prefers-color-scheme: dark){ .vlink{text-decoration-color:rgba(255,255,255,.3)} }
   .hero-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
   .hero-foot .tiny{margin:0}
 
@@ -350,6 +367,7 @@
   .qbadge.new{background:#e3f6e8;border-color:#bfe6cb;color:#1b7a3d}
   .qbadge.d3,.qbadge.d7{background:var(--orange-bg);border-color:#f3cda9;color:var(--orange)}
   .qbadge.chg{background:#e8ecff;border-color:#c9d2ff;color:#3247a8}
+  .qbadge.ex{background:var(--grey-bg);border-color:var(--line);color:var(--ink2)}
   @media (prefers-color-scheme: dark){
     .qbadge.new{background:#12351f;border-color:#1f5a35;color:#7fe0a0}
     .qbadge.chg{background:#1c2550;border-color:#2e3b7a;color:#a9b8ff}
@@ -1070,12 +1088,14 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     "new": {label:"오늘 신규"},
     "d3":  {label:"D-3 이내 마감"},
     "chg": {label:"마감 변경"},
+    "ex":  {label:"규칙 필터 제외"},
     "d7":  {label:"D-7 이내 마감"}
   };
   function matchQuick(t, key){
     if(!t) return false;
     if(key === "new") return isNewTender(t);
     if(key === "chg") return !!deadlineChange(t);
+    if(key === "ex") return bucketOf(t) === "excluded";
     var lim = key === "d3" ? 3 : (key === "d7" ? 7 : -1);
     if(lim < 0) return false;
     var d = dday(t);
@@ -1707,16 +1727,21 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
       return bucketOf(t) !== "excluded" && t.round === "open" && d !== null && d >= 0 && d <= 7;
     })).sort(function(a, b){ return dday(a) - dday(b); });
     var top = watching[0] || null;
-    var urgent = due[0] || null;
+    /* D-3 카드의 '급한 마감' 공고는 카드 건수와 같은 기준(D-3 이내)에서 고른다 */
+    var urgent = null, ui;
+    for(ui = 0; ui < due.length; ui++){
+      if(dday(due[ui]) !== null && dday(due[ui]) <= 3){ urgent = due[ui]; break; }
+    }
     var lbl = String(META.dataset_label || "수집분");
     if(lbl.indexOf("수집분") < 0) lbl += " 수집분";
 
     var topLine = top
-      ? heroTitleHTML(top) + (dday(top) !== null ? ' <span class="hd">(확률 ' + fmt2(scoreOf(top)) + ' · ' + esc(ddayText(top)) + ')</span>' : ' <span class="hd">(확률 ' + fmt2(scoreOf(top)) + ')</span>')
+      ? '<button class="vlink" type="button" data-open="' + esc(top.id) + '" title="공고 상세 열기 — ' + esc(top.title) + '">' + heroTitleHTML(top) + '<span class="vl-arw" aria-hidden="true">›</span></button>' +
+        (dday(top) !== null ? ' <span class="hd">(확률 ' + fmt2(scoreOf(top)) + ' · ' + esc(ddayText(top)) + ')</span>' : ' <span class="hd">(확률 ' + fmt2(scoreOf(top)) + ')</span>')
       : "지금은 관심공고가 없어요 — 설정에서 임계값을 낮춰 보세요";
     var urgentLine = urgent
-      ? heroTitleHTML(urgent) + ' <span class="hd">' + esc(ddayText(urgent)) + '</span>'
-      : "7일 안에 마감되는 접수 중 공고가 없어요";
+      ? '<button class="vlink" type="button" data-open="' + esc(urgent.id) + '" title="공고 상세 열기 — ' + esc(urgent.title) + '">' + heroTitleHTML(urgent) + '<span class="vl-arw" aria-hidden="true">›</span></button> <span class="hd">' + esc(ddayText(urgent)) + '</span>'
+      : "3일 안에 마감되는 접수 중 공고가 없어요";
 
     var h = '<section class="hero" aria-label="오늘 확인할 것">';
     h += '<div class="hero-top"><h2 class="hero-title">오늘 확인할 것</h2>' +
@@ -1729,19 +1754,25 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     h += '<div class="hero-d">' + esc(lbl) + " · " + SRC.length + "대 정보원 · 임계값 " + fmt2(num(SET.threshold, .6)) + '</div>';
     if(prevInfo().has) h += '<div class="hero-d">비교 기준일 스냅샷 ' + esc(prevInfo().at || "이전") + '</div>';
 
+    /* 카드 본체는 투명 버튼(.vhit)이 전체를 덮어 클릭을 받고, 카드 안 공고명·수치 링크(.vlink)는
+       stopPropagation 으로 별도 동작(상세 열기 / 해당 목록 필터)을 실행한다 */
     h += '<div class="vcards">';
-    h += '<button class="vcard new" type="button" data-quick="new" title="이전 기준일 스냅샷 대비 새로 들어온 공고 — 클릭하면 전체 공고에서 모아 보기" aria-label="오늘 신규 ' + chg.isNew + '건 — 전체 공고에서 보기">' +
+    h += '<div class="vcard new">' +
+      '<button class="vhit" type="button" data-quick="new" title="이전 기준일 스냅샷 대비 새로 들어온 공고 — 클릭하면 입찰정보 목록에서 오늘 신규만 보기" aria-label="오늘 신규 ' + chg.isNew + '건 — 입찰정보 목록에서 오늘 신규만 보기"></button>' +
       '<span class="vt">오늘 신규</span>' +
       '<span class="vn">' + chg.isNew + '<small>건</small></span>' +
-      '<span class="vs">최우선 ' + topLine + '</span></button>';
-    h += '<button class="vcard d3" type="button" data-quick="d3" title="D-3 이내 마감(접수 중, 규칙 필터 제외 기준) — 클릭하면 전체 공고에서 모아 보기" aria-label="D-3 이내 마감 ' + chg.d3 + '건 — 전체 공고에서 보기">' +
+      '<span class="vs">최우선 ' + topLine + '</span></div>';
+    h += '<div class="vcard d3">' +
+      '<button class="vhit" type="button" data-quick="d3" title="D-3 이내 마감(접수 중, 규칙 필터 제외 기준) — 클릭하면 입찰정보 목록에서 D-3 이내 마감만 보기" aria-label="D-3 이내 마감 ' + chg.d3 + '건 — 입찰정보 목록에서 보기"></button>' +
       '<span class="vt">D-3 이내 마감</span>' +
       '<span class="vn">' + chg.d3 + '<small>건</small></span>' +
-      '<span class="vs">급한 마감 ' + urgentLine + '</span></button>';
-    h += '<button class="vcard chg" type="button" data-quick="chg" title="마감일이 바뀐 공고 — 클릭하면 전체 공고에서 모아 보기" aria-label="마감 변경 ' + chg.changed + '건 — 전체 공고에서 보기">' +
+      '<span class="vs">급한 마감 ' + urgentLine + '</span></div>';
+    h += '<div class="vcard chg">' +
+      '<button class="vhit" type="button" data-quick="chg" title="마감일이 바뀐 공고 — 클릭하면 입찰정보 목록에서 마감 변경만 보기" aria-label="마감 변경 ' + chg.changed + '건 — 입찰정보 목록에서 보기"></button>' +
       '<span class="vt">마감 변경</span>' +
       '<span class="vn">' + chg.changed + '<small>건</small></span>' +
-      '<span class="vs">규칙 필터로 <b>' + c.excluded + '</b>건 빠졌고, <b>' + c.review + '</b>건은 담당자 판단 대기예요</span></button>';
+      '<span class="vs">규칙 필터로 <button class="vlink" type="button" data-quick="ex" title="규칙 필터(제외 국가·키워드)로 빠진 공고 보기"><b>' + c.excluded + '</b>건 빠졌고<span class="vl-arw" aria-hidden="true">›</span></button>, ' +
+        '<button class="vlink" type="button" data-vgo="review" title="검토 대상 ' + c.review + '건 — 담당자 판단이 필요한 공고 보기"><b>' + c.review + '</b>건은 담당자 판단 대기예요<span class="vl-arw" aria-hidden="true">›</span></button></span></div>';
     h += '</div>';
 
     h += '<div class="hero-foot">' +
@@ -1913,6 +1944,15 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     });
     rows.forEach(function(r){ box.appendChild(r); });
   }
+  /* 0건일 때도 왜 비었는지 알 수 있는 안내 (빠른 필터별 문구) */
+  function emptyMsg(){
+    if(VIEW === "all" && QUICK === "new") return "오늘 새로 들어온 공고가 없어요 — 직전 기준일 스냅샷 대비 신규 0건이에요. ‘해제’를 누르면 전체 공고를 볼 수 있어요.";
+    if(VIEW === "all" && QUICK === "d3") return "D-3 이내 마감되는 접수 중 공고가 없어요.";
+    if(VIEW === "all" && QUICK === "chg") return "마감일이 바뀐 공고가 없어요.";
+    if(VIEW === "all" && QUICK === "ex") return "규칙 필터(제외 국가·키워드)로 빠진 공고가 없어요.";
+    if(VIEW === "all" && QUICK === "d7") return "D-7 이내 마감되는 접수 중 공고가 없어요.";
+    return "조건에 맞는 공고가 없어요.";
+  }
   function applyFilters(){
     var rows = Array.prototype.slice.call(elView.querySelectorAll("#rows .row"));
     var q = (FILTER.q || "").trim().toLowerCase();
@@ -1933,7 +1973,7 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
     var c = document.getElementById("listCount");
     if(c) c.textContent = n + "건";
     var e = document.getElementById("listEmpty");
-    if(e) e.hidden = n > 0;
+    if(e){ e.hidden = n > 0; e.textContent = emptyMsg(); }
   }
   function visibleIds(){
     return Array.prototype.slice.call(elView.querySelectorAll("#rows .row"))
@@ -3035,10 +3075,27 @@ window.__STATIC_SEED__ = {"tenders":[{"id":"iq-ge9e-gt","title":"남부 4개 발
       elView.innerHTML = dashHTML();
       bindRows();
       Array.prototype.forEach.call(elView.querySelectorAll("[data-quick]"), function(b){
-        b.addEventListener("click", function(){ goQuick(b.getAttribute("data-quick")); });
+        b.addEventListener("click", function(ev){
+          ev.stopPropagation();
+          goQuick(b.getAttribute("data-quick"));
+        });
       });
       Array.prototype.forEach.call(elView.querySelectorAll("[data-go]:not([data-quick])"), function(b){
-        b.addEventListener("click", function(){ go(b.getAttribute("data-go")); });
+        b.addEventListener("click", function(ev){ ev.stopPropagation(); go(b.getAttribute("data-go")); });
+      });
+      /* 카드 안 공고명 — 해당 공고 상세로 바로 열기 */
+      Array.prototype.forEach.call(elView.querySelectorAll("[data-open]"), function(b){
+        b.addEventListener("click", function(ev){
+          ev.stopPropagation();
+          openDetail(b.getAttribute("data-open"));
+        });
+      });
+      /* 카드 안 검토 대기 등 — 해당 목록(탭)으로 바로 이동 */
+      Array.prototype.forEach.call(elView.querySelectorAll("[data-vgo]"), function(b){
+        b.addEventListener("click", function(ev){
+          ev.stopPropagation();
+          go(b.getAttribute("data-vgo"));
+        });
       });
       Array.prototype.forEach.call(elView.querySelectorAll("[data-json]"), function(b){
         b.addEventListener("click", function(){ exportJSON(); });
