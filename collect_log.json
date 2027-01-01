@@ -1,13 +1,13 @@
 {
- "generated_at": "2026-12-31 11:55:09",
- "run_at": "2026-12-31 11:54:46",
- "last_run_at": "2026-12-31 11:54:46",
+ "generated_at": "2027-01-01 12:00:32",
+ "run_at": "2027-01-01 12:00:10",
+ "last_run_at": "2027-01-01 12:00:10",
  "dataset_label": "2026.12.31 수집분",
  "status": "성공",
  "pipeline": "daily-web-curation+auto-crawler",
  "pipeline_label": "평일 아침 웹 검색·원문 대조 + 자동 크롤러 7종(OCIS 포털·EBRD ECEPP·AIIB·EDCF·ODA·UNGM·KOICA)",
- "raw_count": 5537,
- "filtered_count": 6,
+ "raw_count": 5536,
+ "filtered_count": 5,
  "kept_count": 41,
  "unlinked_count": 0,
  "error": "",
@@ -96,8 +96,8 @@
   "EDCF": {
    "linked": true,
    "status": "자동 연동(정상)",
-   "run_at": "2026-12-31 11:54:52",
-   "last_run_at": "2026-12-31 11:54:52",
+   "run_at": "2027-01-01 12:00:15",
+   "last_run_at": "2027-01-01 12:00:15",
    "raw_count": 20,
    "kept_count": 0,
    "error": ""
@@ -105,8 +105,8 @@
   "ODA": {
    "linked": true,
    "status": "자동 연동(정상)",
-   "run_at": "2026-12-31 11:54:56",
-   "last_run_at": "2026-12-31 11:54:56",
+   "run_at": "2027-01-01 12:00:19",
+   "last_run_at": "2027-01-01 12:00:19",
    "raw_count": 10,
    "kept_count": 0,
    "error": ""
@@ -123,8 +123,8 @@
   "EBRD ECEPP": {
    "linked": true,
    "status": "자동 연동(정상)",
-   "run_at": "2026-12-31 11:54:47",
-   "last_run_at": "2026-12-31 11:54:47",
+   "run_at": "2027-01-01 12:00:11",
+   "last_run_at": "2027-01-01 12:00:11",
    "raw_count": 4222,
    "kept_count": 0,
    "error": ""
@@ -132,8 +132,8 @@
   "AIIB": {
    "linked": true,
    "status": "자동 연동(정상)",
-   "run_at": "2026-12-31 11:54:50",
-   "last_run_at": "2026-12-31 11:54:50",
+   "run_at": "2027-01-01 12:00:13",
+   "last_run_at": "2027-01-01 12:00:13",
    "raw_count": 1266,
    "kept_count": 0,
    "error": ""
@@ -141,9 +141,9 @@
   "UNGM": {
    "linked": true,
    "status": "자동 연동(정상)",
-   "run_at": "2026-12-31 11:54:59",
-   "last_run_at": "2026-12-31 11:54:59",
-   "raw_count": 19,
+   "run_at": "2027-01-01 12:00:22",
+   "last_run_at": "2027-01-01 12:00:22",
+   "raw_count": 18,
    "kept_count": 0,
    "error": ""
   }
@@ -152,8 +152,8 @@
   "EBRD ECEPP": {
    "linked": true,
    "status": "성공",
-   "run_at": "2026-12-31 11:54:47",
-   "last_run_at": "2026-12-31 11:54:47",
+   "run_at": "2027-01-01 12:00:11",
+   "last_run_at": "2027-01-01 12:00:11",
    "raw_count": 4222,
    "filtered_count": 4,
    "kept_count": 0,
@@ -166,8 +166,8 @@
   "AIIB": {
    "linked": true,
    "status": "성공",
-   "run_at": "2026-12-31 11:54:50",
-   "last_run_at": "2026-12-31 11:54:50",
+   "run_at": "2027-01-01 12:00:13",
+   "last_run_at": "2027-01-01 12:00:13",
    "raw_count": 1266,
    "filtered_count": 0,
    "kept_count": 0,
@@ -180,8 +180,8 @@
   "EDCF": {
    "linked": true,
    "status": "성공",
-   "run_at": "2026-12-31 11:54:52",
-   "last_run_at": "2026-12-31 11:54:52",
+   "run_at": "2027-01-01 12:00:15",
+   "last_run_at": "2027-01-01 12:00:15",
    "raw_count": 20,
    "filtered_count": 0,
    "kept_count": 0,
@@ -194,8 +194,8 @@
   "ODA": {
    "linked": true,
    "status": "성공",
-   "run_at": "2026-12-31 11:54:56",
-   "last_run_at": "2026-12-31 11:54:56",
+   "run_at": "2027-01-01 12:00:19",
+   "last_run_at": "2027-01-01 12:00:19",
    "raw_count": 10,
    "filtered_count": 0,
    "kept_count": 0,
@@ -208,16 +208,16 @@
   "UNGM": {
    "linked": true,
    "status": "성공",
-   "run_at": "2026-12-31 11:54:59",
-   "last_run_at": "2026-12-31 11:54:59",
-   "raw_count": 19,
-   "filtered_count": 2,
+   "run_at": "2027-01-01 12:00:22",
+   "last_run_at": "2027-01-01 12:00:22",
+   "raw_count": 18,
+   "filtered_count": 1,
    "kept_count": 0,
    "inbox_count": 0,
    "calls": 6,
    "ids": [],
    "error": "",
-   "note": "UNGM 공개검색 POST 6회(Title 키워드 5종, IsActive) · 전체 19건(활성·발전 키워드 필터) → 필터 2건 → 신규 반영 0건"
+   "note": "UNGM 공개검색 POST 6회(Title 키워드 5종, IsActive) · 전체 18건(활성·발전 키워드 필터) → 필터 1건 → 신규 반영 0건"
   }
  }
 }
